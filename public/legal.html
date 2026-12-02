@@ -6,9 +6,19 @@
 <title>Privacy &amp; Terms — PakkaBill</title>
 <link rel="icon" href="/assets/logo.png">
 <link rel="stylesheet" href="/css/app.css">
+<style>
+  /* app.css has no .wrap rule (that lives in styles.css, which this page does
+     not load) — so the page defines its own centred container, matching
+     verify.html. Headings/paragraphs centre; tables and lists keep left
+     text so long legal lines stay readable. */
+  .legal-wrap { max-width: 820px; margin: 0 auto; padding: 28px 18px 60px; text-align: center; }
+  .legal-wrap .s-card table th,
+  .legal-wrap .s-card table td { text-align: left; }
+  .legal-wrap .s-card ul { display: inline-block; text-align: left; }
+</style>
 </head>
 <body>
-<div class="wrap" style="max-width:820px;padding-top:28px">
+<div class="legal-wrap">
   <img src="/assets/logo.png" alt="PakkaBill" style="width:150px">
   <h1 style="margin:16px 0 6px">Privacy &amp; Terms</h1>
   <p class="muted">Plain-language summary. This page will be reviewed by legal counsel before
