@@ -65,8 +65,9 @@
         }
       ],
       "credential": {
-        "lastLoginAt": "2026-12-02T12:24:35.052Z"
-      }
+        "lastLoginAt": "2026-12-02T17:17:16.570Z"
+      },
+      "logoFile": "logo-S1.png"
     },
     {
       "id": "S2",
@@ -183,7 +184,7 @@
           "timesUsed": 0
         }
       ],
-      "logoFile": "logo-S8.jpg"
+      "logoFile": "logo-S8.png"
     },
     {
       "id": "S9",
@@ -559,6 +560,56 @@
       "docStatus": "valid",
       "statusHistory": [],
       "integrity": "02401dcacf8bc24cb86c0d991d6df5cf1c16c1c3e12e90bc92380b5d59478835"
+    },
+    {
+      "id": "P13",
+      "docNo": "PB-2026-0013",
+      "sellerId": "S1",
+      "docType": "sales_bill",
+      "customer": {
+        "name": "Logo E2E",
+        "phone": "+91 90000 00055",
+        "email": "",
+        "address": ""
+      },
+      "items": [
+        {
+          "desc": "Service check",
+          "qty": 1,
+          "rate": 750,
+          "discountPct": 0
+        }
+      ],
+      "total": 750,
+      "feePct": 0.03,
+      "fee": 22.5,
+      "paymentMode": "Cash",
+      "paymentRef": "",
+      "paymentBasis": "seller_confirmed",
+      "quotationDocNo": "",
+      "paidAt": "2026-12-02T17:17",
+      "createdAt": "2026-12-02T17:17:16.650Z",
+      "location": {
+        "lat": 28.5665,
+        "lng": 77.243,
+        "pin": "110024",
+        "label": "Shop 12, Lajpat Nagar, New Delhi"
+      },
+      "verifyId": "f103c3570003ffe3ba4ca763cc1f997e",
+      "docs": [
+        {
+          "v": 1,
+          "file": "PakkaBill-PB-2026-0013-v1.pdf",
+          "sha256": "dea035f2d3ee9b7be4d930c212ef0bec49f713468517d9aa676863da470aea14",
+          "generatedAt": "2026-12-02T17:17:16.737Z",
+          "engine": "DT-01-R",
+          "docType": "sales_bill",
+          "qrUrl": "http://localhost:8100/verify/f103c3570003ffe3ba4ca763cc1f997e"
+        }
+      ],
+      "docStatus": "valid",
+      "statusHistory": [],
+      "integrity": "d50c87d45d8a9984f7da636568d7fcc663e6b33ef482e5bd84aa3952809b347c"
     }
   ],
   "expenses": [
@@ -1187,9 +1238,18 @@
       "createdAt": "2026-12-02T16:13:09.844Z",
       "expiresAt": "2026-12-03T04:13:09.844Z",
       "revoked": false
+    },
+    "24da86f6725d78f28405bcbdd7e7706f259809491e71585f": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T17:17:16.571Z",
+      "expiresAt": "2026-12-03T05:17:16.571Z",
+      "revoked": false
     }
   },
-  "seq": 12,
+  "seq": 13,
   "quotations": [
     {
       "id": "Q7",
@@ -1738,6 +1798,71 @@
       "target": "ADMIN001",
       "result": "ok",
       "detail": ""
+    },
+    {
+      "id": "AU-migrate-logo-mx6e19zq",
+      "ts": "2026-12-02T17:16:38.486Z",
+      "actor": {
+        "type": "system",
+        "id": "-",
+        "name": "migration"
+      },
+      "action": "seller.logo_normalised",
+      "target": "logo-S8.jpg -> logo-S8.png",
+      "result": "ok",
+      "detail": "stored as PNG so the PDF engine can embed it"
+    },
+    {
+      "id": "AU38-mx6e23dn",
+      "ts": "2026-12-02T17:17:16.571Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "login.ok",
+      "target": "PB001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU39-mx6e23ev",
+      "ts": "2026-12-02T17:17:16.615Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "seller.logo_uploaded",
+      "target": "PB001",
+      "result": "ok",
+      "detail": "logo-S1.png (normalised from jpeg)"
+    },
+    {
+      "id": "AU40-mx6e23jc",
+      "ts": "2026-12-02T17:17:16.776Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "seller.logo_uploaded",
+      "target": "PB001",
+      "result": "ok",
+      "detail": "logo-S1.png"
+    },
+    {
+      "id": "AU41-mx6e23kf",
+      "ts": "2026-12-02T17:17:16.815Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "seller.logo_uploaded",
+      "target": "PB001",
+      "result": "ok",
+      "detail": "logo-S1.png (normalised from svg)"
     }
   ],
   "resetRequests": [],

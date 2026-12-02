@@ -8,12 +8,18 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { feeFor } from './lib/documents.mjs';
 import { ensureDocumentPdf, integrityHash, makeVerifyId, paymentStatusText, kindFor } from './lib/generate.mjs';
 import { ensureDocumentPdf2, paymentStatusText2, statusOf, cancelDocument, supersedeDocument } from './lib/generate2.mjs';
 import { normaliseDocType } from './lib/documents2.mjs';
 import { resolvePublicUrl } from './lib/config.mjs';
+import { decodePng } from './lib/png.mjs';
+
+const execFileP = promisify(execFile);
 import { hashPin, verifyPin, isHashed, lockStatus, recordFailure, recordSuccess, newSession, revokeSession, revokeAllSessions, sessionValid } from './lib/auth.mjs';
 import { requirePerm, roleLabel, ROLES } from './lib/rbac.mjs';
 
@@ -28,7 +34,25 @@ const DOCS_DIR = path.join(DATA_DIR, 'documents');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const LOGO_FILE = path.join(PUB, 'assets', 'logo.png');
 const PORT = Number(process.env.PAKKABILL_PORT || process.argv[2] || 8100);
-const BASE_URL = process.env.PAKKABILL_BASE_URL || 'http://localhost:' + PORT;
+
+// Public URL = where QR/verification links point. Validated ONCE at boot so a
+// bad production config (http, localhost, private IP) fails immediately with a
+// clear message instead of exploding when the first document is generated.
+// Same env for both PDF engines (v1 read PAKKABILL_BASE_URL, v2 PUBLIC_APP_URL
+// — unified here).
+const urlEnv = { ...process.env };
+if (!urlEnv.PUBLIC_APP_URL && !urlEnv.PAKKABILL_BASE_URL) {
+  urlEnv.PAKKABILL_BASE_URL = 'http://localhost:' + PORT;
+}
+let PUBLIC_URL;
+try {
+  PUBLIC_URL = resolvePublicUrl(urlEnv);
+} catch (e) {
+  console.error('Configuration error: ' + e.message);
+  console.error('Set PUBLIC_APP_URL to the HTTPS URL customers will scan (e.g. https://billing.example.com)');
+  process.exit(1);
+}
+const BASE_URL = PUBLIC_URL.baseUrl;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -160,6 +184,32 @@ db.resetRequests = db.resetRequests || [];
     }
   }
 
+  // logo format normalisation: early uploads stored the original bytes
+  // (.jpg/.webp) which the PNG-only PDF engine cannot embed — bills silently
+  // fell back to the PakkaBill mark. Convert once, audited.
+  for (const s3 of db.sellers) {
+    const lf = s3.logoFile || '';
+    if (lf && !lf.toLowerCase().endsWith('.png')) {
+      try {
+        const src = path.join(UPLOADS_DIR, path.basename(lf));
+        const dst = path.join(UPLOADS_DIR, 'logo-' + s3.id + '.png');
+        if (fs.existsSync(src)) {
+          execFileSync('sips', ['-s', 'format', 'png', src, '--out', dst], { timeout: 20000 });
+          decodePng(new Uint8Array(fs.readFileSync(dst))); // must be embeddable
+          s3.logoFile = 'logo-' + s3.id + '.png';
+          changed = true;
+          db.audit = db.audit || [];
+          db.audit.push({
+            id: 'AU-migrate-logo-' + Date.now().toString(36), ts: new Date().toISOString(),
+            actor: { type: 'system', id: '-', name: 'migration' },
+            action: 'seller.logo_normalised', target: lf + ' -> ' + s3.logoFile, result: 'ok',
+            detail: 'stored as PNG so the PDF engine can embed it',
+          });
+        }
+      } catch { /* keep the original: bills fall back to the PakkaBill mark, same as before */ }
+    }
+  }
+
   // record integrity: ONE-TIME financial-core baseline (migration v2).
   // After this runs, a mismatching hash is tampering and must stay visible —
   // the migration never self-heals integrity again.
@@ -243,12 +293,80 @@ function json(res, code, obj) {
   });
   res.end(body);
 }
-function readBody(req) {
+function readBody(req, maxLen = 200_000) {
   return new Promise((resolve) => {
     let data = '';
-    req.on('data', (c) => { data += c; if (data.length > 200_000) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
+    let over = false;
+    req.on('data', (c) => {
+      if (over) return;
+      data += c;
+      // stop storing past the cap (memory stays bounded) but keep draining
+      // so the client gets a clean JSON error instead of a dropped socket
+      if (data.length > maxLen) { over = true; data = ''; }
+    });
+    req.on('end', () => {
+      if (over) { resolve({ __tooLarge: true }); return; }
+      try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); }
+    });
+    req.on('error', () => { if (!over) resolve({}); });
   });
+}
+
+// ---------------------------------------------------------- image handling
+/** Identify an uploaded image from its real bytes (never trust the MIME). */
+function sniffImage(buf) {
+  if (buf.length < 12) return null;
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
+  if (buf.toString('latin1', 0, 4) === 'GIF8') return 'gif';
+  if (buf[0] === 0x42 && buf[1] === 0x4d) return 'bmp';
+  if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  if ((buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2a && buf[3] === 0x00) ||
+      (buf[0] === 0x4d && buf[1] === 0x4d && buf[2] === 0x00 && buf[3] === 0x2a)) return 'tiff';
+  if (buf.toString('latin1', 4, 8) === 'ftyp') {
+    return buf.toString('latin1', 8, 12).startsWith('avi') ? 'avif' : 'heic';
+  }
+  if (buf[0] === 0x00 && buf[1] === 0x00 && buf[2] === 0x01 && buf[3] === 0x00) return 'ico';
+  const head = buf.toString('utf8', 0, Math.min(2048, buf.length)).replace(/^\uFEFF/, '').trimStart();
+  if (head.startsWith('<') && head.includes('<svg')) return 'svg';
+  return null;
+}
+
+const IMG_EXT = { png: '.png', jpeg: '.jpg', gif: '.gif', bmp: '.bmp', webp: '.webp',
+  tiff: '.tiff', heic: '.heic', avif: '.avif', ico: '.ico', svg: '.svg' };
+
+/**
+ * Normalise any accepted image to the PNG the PDF engine can embed.
+ * macOS sips does the rasterising/converting (zero npm deps); the result is
+ * always validated with decodePng so a bill can never silently lose its logo.
+ * @returns {Buffer|null} embeddable PNG bytes, or null if unprocessable
+ */
+async function logoToPng(buf, kind) {
+  if (kind === 'png') {
+    try { decodePng(new Uint8Array(buf)); return buf; } catch { /* normalise via sips below */ }
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pblogo-'));
+  try {
+    const src = path.join(dir, 'in' + (IMG_EXT[kind] || '.img'));
+    let out = path.join(dir, 'out.png');
+    fs.writeFileSync(src, buf);
+    await execFileP('sips', ['-s', 'format', 'png', src, '--out', out], { timeout: 20000 });
+    let png = fs.readFileSync(out);
+    // cap runaway dimensions (sips -Z would also UPSCALE small logos, so only
+    // resample when the conversion actually exceeded the bound)
+    const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+    if (Math.max(w, h) > 2048) {
+      out = path.join(dir, 'small.png');
+      await execFileP('sips', ['-Z', '2048', path.join(dir, 'out.png'), '--out', out], { timeout: 20000 });
+      png = fs.readFileSync(out);
+    }
+    decodePng(new Uint8Array(png)); // throws if the PDF engine could not embed it
+    return png;
+  } catch {
+    return null;
+  } finally {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
 }
 function safeJoin(root, urlPath) {
   const decoded = decodeURIComponent(urlPath.split('?')[0]);
@@ -444,7 +562,8 @@ const server = http.createServer(async (req, res) => {
     if (route === '/api/kyc/upload' && req.method === 'POST') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
-      const b = await readBody(req);
+      const b = await readBody(req, 7 * 1024 * 1024); // two 2 MB docs as base64
+      if (b.__tooLarge) return json(res, 413, { error: 'Documents too large (2 MB each maximum)' });
       const docRe = /^data:(image\/(png|jpeg|webp)|application\/pdf);base64,/;
       const saveUpload = (dataUrl, tag) => {
         const m = dataUrl.match(/^data:([^;]+);base64,(.*)$/);
@@ -644,27 +763,29 @@ const server = http.createServer(async (req, res) => {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       if (req.method === 'POST') {
-        const b = await readBody(req);
-        const m = String(b.imageDataUrl || '').match(/^data:(image\/(png|jpeg|webp));base64,(.*)$/);
-        if (!m) return json(res, 400, { error: 'Please choose a PNG, JPEG or WebP image' });
-        const buf = Buffer.from(m[3], 'base64');
-        if (buf.length > 2 * 1024 * 1024) return json(res, 400, { error: 'Logo too large (2 MB maximum)' });
-        // real signature check, not just the declared type
-        const sig = (arr) => ({
-          png: arr[0] === 0x89 && arr[1] === 0x50 && arr[2] === 0x4e && arr[3] === 0x47,
-          jpeg: arr[0] === 0xff && arr[1] === 0xd8 && arr[2] === 0xff,
-          webp: arr[0] === 0x52 && arr[1] === 0x49 && arr[2] === 0x46 && arr[3] === 0x46,
-        });
-        const sg = sig(buf);
-        if (!sg.png && !sg.jpeg && !sg.webp) return json(res, 400, { error: 'File is not a valid image' });
+        // base64 of a 5 MB image is ~6.7 MB — the default200 KB cap would
+        // silently kill every real logo upload (the old "2 MB" promise was a lie)
+        const b = await readBody(req, 7 * 1024 * 1024);
+        if (b.__tooLarge) return json(res, 413, { error: 'Logo too large (5 MB maximum)' });
+        const m = String(b.imageDataUrl || '').match(/^data:image\/[a-z0-9.+-]+;base64,([\s\S]*)$/i);
+        if (!m) return json(res, 400, { error: 'Please choose an image file (PNG, JPEG, WebP, GIF, SVG, HEIC…)' });
+        const buf = Buffer.from(m[1], 'base64');
+        if (!buf.length) return json(res, 400, { error: 'File is empty' });
+        if (buf.length > 5 * 1024 * 1024) return json(res, 413, { error: 'Logo too large (5 MB maximum)' });
+        const kind = sniffImage(buf); // real signature check, never the declared MIME
+        if (!kind) return json(res, 400, { error: 'File is not a valid image' });
+        // everything is stored as the PNG the PDF engine can embed — the old
+        // .jpg/.webp path silently dropped the logo from every generated bill
+        const png = await logoToPng(buf, kind);
+        if (!png) return json(res, 400, { error: 'Could not process this image — please try a PNG or JPEG' });
         if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-        const ext = sg.png ? 'png' : sg.jpeg ? 'jpg' : 'webp';
-        const file = 'logo-' + who.seller.id + '.' + ext;
-        fs.writeFileSync(path.join(UPLOADS_DIR, file), buf);
+        const file = 'logo-' + who.seller.id + '.png';
+        fs.writeFileSync(path.join(UPLOADS_DIR, file), png);
         who.seller.logoFile = file;
         saveDb();
-        audit(who, 'seller.logo_uploaded', who.seller.userId, 'ok', file);
-        return json(res, 200, { ok: true });
+        audit(who, 'seller.logo_uploaded', who.seller.userId, 'ok',
+          file + (kind === 'png' ? '' : ' (normalised from ' + kind + ')'));
+        return json(res, 200, { ok: true, normalised: kind === 'png' ? null : kind });
       }
       if (req.method === 'DELETE') {
         who.seller.logoFile = '';
@@ -1453,7 +1574,23 @@ never shows PAN, customer details, phone numbers or internal identifiers.<br>Pak
   fs.createReadStream(filePath).pipe(res);
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log('PAKKABILL_URL=http://localhost:' + PORT + '/');
-  console.log('Local only (127.0.0.1). Ctrl+C to stop.');
+const shutdown = (sig) => {
+  console.log(sig + ' — saving data and stopping…');
+  try { saveDb(); } catch { /* already saved */ }
+  process.exit(0);
+};
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('uncaughtException', (e) => {
+  console.error('[fatal]', e);
+  try { saveDb(); } catch { /* best effort */ }
+  process.exit(1);
+});
+process.on('unhandledRejection', (e) => console.error('[unhandled]', e));
+
+const HOST = process.env.PAKKABILL_HOST || '127.0.0.1';
+server.listen(PORT, HOST, () => {
+  console.log('PAKKABILL_URL=' + BASE_URL + '/');
+  console.log('Mode: ' + PUBLIC_URL.mode + ' | QR/verification links: ' + BASE_URL);
+  console.log(HOST === '127.0.0.1' ? 'Local only (127.0.0.1). Ctrl+C to stop.' : 'Listening on ' + HOST + ':' + PORT);
 });

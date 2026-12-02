@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { decodePng } from '../lib/png.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -445,7 +446,9 @@ test('bill preview: privacy and brand polish match the PDF rules', () => {
 
 test('provider logo: upload, validation, use on bills, isolation', async () => {
   await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'lg' });
-  const png = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('fake-image-body-for-test')]).toString('base64');
+  // a REAL png: the server validates embeddability (magic bytes + decodePng), so
+  // the old magic-bytes-plus-junk fixture is correctly rejected nowadays
+  const png = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'gray.png')).toString('base64');
   const up = await req('/api/profile/logo', { method: 'POST', role: 'lg', body: { imageDataUrl: png } });
   assert.equal(up.status, 200, 'valid image accepted');
   const me = await (await req('/api/me', { role: 'lg' })).json();
@@ -738,4 +741,94 @@ test('admin UI: dashboard guard, support desk and registry actions present', () 
   const sellerApp = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
   assert.ok(sellerApp.includes('data-thread') && sellerApp.includes('data-send'), 'provider side reads and replies in the thread');
   assert.ok(sellerApp.includes('/api/support/seen'), 'opening a conversation marks it seen');
+});
+
+// ---------------------------------------------------------- logo formats
+test('logo formats: JPEG/GIF/HEIC/BMP/SVG accepted and normalised to embeddable PNG', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'fmt' });
+  const cases = [
+    ['logo.jpg', 'image/jpeg'], ['logo.gif', 'image/gif'], ['logo.heic', 'image/heic'],
+    ['logo.bmp', 'image/bmp'], ['logo.svg', 'image/svg+xml'],
+  ];
+  for (const [file, mime] of cases) {
+    const dataUrl = 'data:' + mime + ';base64,' + fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', file)).toString('base64');
+    const up = await req('/api/profile/logo', { method: 'POST', role: 'fmt', body: { imageDataUrl: dataUrl } });
+    assert.equal(up.status, 200, file + ' accepted');
+    const me = await (await req('/api/me', { role: 'fmt' })).json();
+    assert.ok(me.seller.logoFile.endsWith('.png'), file + ' stored as PNG, got ' + me.seller.logoFile);
+    // the stored bytes must actually be a PNG the PDF engine can decode
+    const got = await req('/api/profile/logo', { role: 'fmt' });
+    const bytes = Buffer.from(await got.arrayBuffer());
+    assert.deepEqual([bytes[0], bytes[1]], [0x89, 0x50], file + ' serves PNG bytes');
+    assert.doesNotThrow(() => decodePng(new Uint8Array(bytes)), file + ' decodes for the PDF engine');
+  }
+  // and the final logo really lands in a generated bill
+  const gen = await (await req('/api/payments', {
+    method: 'POST', role: 'fmt',
+    body: { docType: 'sales_bill', customer: { name: 'Format Test', phone: '+91 90000 00077' }, items: [{ desc: 'Service visit', qty: 1, rate: 900 }] },
+  })).json();
+  const pdf = Buffer.from(await (await req(`/api/document/pdf?id=${gen.id}&download=1`, { role: 'fmt' })).arrayBuffer());
+  assert.ok(pdf.toString('latin1').includes('/Subtype /Image'), 'logo embedded in bill after format conversion');
+});
+
+test('logo formats: big image accepted (old200 KB body cap killed every real upload)', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'big' });
+  const dataUrl = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'big.png')).toString('base64');
+  assert.ok(dataUrl.length > 300_000, 'fixture is larger than the old cap');
+  const up = await req('/api/profile/logo', { method: 'POST', role: 'big', body: { imageDataUrl: dataUrl } });
+  assert.equal(up.status, 200, '350 KB+ body accepted, got ' + up.status);
+  const me = await (await req('/api/me', { role: 'big' })).json();
+  assert.ok(me.seller.logoFile.endsWith('.png'));
+});
+
+test('logo formats: oversize and junk rejected with clean errors', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'rej' });
+  // >5 MB payload
+  const huge = 'data:image/png;base64,' + Buffer.alloc(5.5 * 1024 * 1024, 0x41).toString('base64');
+  const big = await req('/api/profile/logo', { method: 'POST', role: 'rej', body: { imageDataUrl: huge } });
+  assert.equal(big.status, 413, 'oversize ->413, got ' + big.status);
+  // not an image at all
+  const junk = 'data:image/png;base64,' + Buffer.from('definitely not an image, just text').toString('base64');
+  const bad = await req('/api/profile/logo', { method: 'POST', role: 'rej', body: { imageDataUrl: junk } });
+  assert.equal(bad.status, 400, 'junk -> 400');
+  // non-image mime
+  const pdf = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4 fake').toString('base64');
+  const wrong = await req('/api/profile/logo', { method: 'POST', role: 'rej', body: { imageDataUrl: pdf } });
+  assert.equal(wrong.status, 400, 'non-image mime -> 400');
+});
+
+test('logo formats: decoder handles grayscale, palette, gray-alpha and16-bit PNGs', () => {
+  const gray = decodePng(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'gray.png')));
+  assert.equal(gray.width, 4);
+  assert.equal(gray.pixels.length, 4 * 4 * 3, 'grayscale expanded to RGB');
+  assert.deepEqual([...gray.pixels.slice(0, 3)], [0, 0, 0], 'first row is value0');
+
+  const pal = decodePng(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'palette.png')));
+  assert.equal(pal.width, 4);
+  // palette entry0 = red with tRNS alpha0 -> composited on white
+  assert.deepEqual([...pal.pixels.slice(0, 3)], [255, 255, 255], 'transparent index composites to white');
+  // palette entry1 = green, alpha128 -> half-blended with white
+  const g = pal.pixels[3];
+  assert.ok(g > 100 && g < 160, 'semi-transparent green blended, got ' + g);
+
+  const ga = decodePng(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'gray-alpha.png')));
+  assert.equal(ga.pixels.length, 4 * 4 * 3);
+  // row0: gray128 + alpha255 -> (128,128,128); row2: fully transparent -> white
+  assert.deepEqual([...ga.pixels.slice(0, 3)], [128, 128, 128], 'opaque gray passes through');
+  assert.deepEqual([...ga.pixels.slice(2 * 4 * 3, 2 * 4 * 3 + 3)], [255, 255, 255], 'transparent gray composites to white');
+
+  const rgb16 = decodePng(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'rgb16.png')));
+  //16-bit65535,30000,0 -> high bytes255,117,0
+  assert.deepEqual([...rgb16.pixels.slice(0, 3)], [255, 117, 0], '16-bit reduced to high byte');
+
+  // non-PNG input still rejected
+  assert.throws(() => decodePng(Buffer.from('not a png at all........')), /Not a PNG/);
+});
+
+test('logo formats: UI offers every image and documents the auto-conversion', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  assert.ok(html.includes('accept="image/*"'), 'file input accepts any image');
+  assert.ok(html.includes('Almost any image works'), 'copy promises broad formats');
+  assert.ok(html.includes('5 MB'), 'size promise matches the server');
+  assert.ok(!html.includes('accept="image/png,image/jpeg,image/webp"'), 'old narrow accept removed');
 });
