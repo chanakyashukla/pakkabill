@@ -780,7 +780,7 @@ const server = http.createServer(async (req, res) => {
         // everything is stored as the PNG the PDF engine can embed — the old
         // .jpg/.webp path silently dropped the logo from every generated bill
         const png = await logoToPng(buf, kind);
-        if (!png) return json(res, 400, { error: 'Could not process this image — please try a PNG or JPEG' });
+        if (!png) return json(res, 400, { error: 'Could not process this image — please re-save it as PNG and upload again' });
         if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
         const file = 'logo-' + who.seller.id + '.png';
         fs.writeFileSync(path.join(UPLOADS_DIR, file), png);

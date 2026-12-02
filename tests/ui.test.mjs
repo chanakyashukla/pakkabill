@@ -832,3 +832,17 @@ test('logo formats: UI offers every image and documents the auto-conversion', ()
   assert.ok(html.includes('5 MB'), 'size promise matches the server');
   assert.ok(!html.includes('accept="image/png,image/jpeg,image/webp"'), 'old narrow accept removed');
 });
+
+// ---------------------------------------------------------- deploy config
+test('deploy: Render blueprint targets the custom domain; logo normalised in-browser', () => {
+  const ry = fs.readFileSync(path.join(ROOT, 'render.yaml'), 'utf8');
+  assert.ok(ry.includes('https://pakkabill.deezipa.com'), 'PUBLIC_APP_URL = custom domain (QR links point here)');
+  assert.ok(ry.includes('branch: main'), 'push to main is the deploy trigger');
+  assert.ok(ry.includes('/api/health'), 'Render health check path');
+  assert.ok(ry.includes('0.0.0.0'), 'binds all interfaces behind the platform proxy');
+  assert.ok(ry.includes('PAKKABILL_ENV\n        value: production'), 'boots in production mode');
+  // Render runs Linux — no sips — so the browser must hand over a PNG
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
+  assert.ok(app.includes("toDataURL('image/png')"), 'logo normalised to PNG in the browser');
+  assert.ok(app.includes('toPngDataUrl'), 'normalisation helper present');
+});

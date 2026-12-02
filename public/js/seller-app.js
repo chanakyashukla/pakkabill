@@ -782,17 +782,41 @@
     } else card.style.display = 'none';
   }
 
+  // Normalise ANY image the browser can decode to PNG BEFORE upload, so the
+  // server always receives an embeddable PNG. Hosts without macOS sips
+  // (Render/Linux) can then honour every format the UI promises.
+  const toPngDataUrl = (file) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        if (!img.naturalWidth || !img.naturalHeight) throw new Error('empty image');
+        const max = 1024; // bill embeds at 256 px, preview at 64 — 1024 is plenty
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        cv.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL('image/png'));
+      } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('browser could not decode this image')); };
+    img.src = url;
+  });
+
   async function saveLogo() {
     const f = document.getElementById('logo-file').files[0];
     const ok = $('logo-ok');
     if (!f) { ok.textContent = 'Choose an image first'; return; }
     try {
-      const dataUrl = await new Promise((resolve, reject) => {
+      // prefer browser-side PNG normalisation; fall back to the raw file
+      // (the server converts with sips where available)
+      const dataUrl = await toPngDataUrl(f).catch(() => new Promise((resolve, reject) => {
         const r = new FileReader();
         r.onload = () => resolve(r.result);
         r.onerror = () => reject(new Error('Could not read the image'));
         r.readAsDataURL(f);
-      });
+      }));
       await api('/api/profile/logo', 'POST', { imageDataUrl: dataUrl });
       ok.textContent = '✓ Logo uploaded — it will appear on your next bill.';
       await load(); renderProfile();

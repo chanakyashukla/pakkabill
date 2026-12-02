@@ -1,20 +1,21 @@
-# Render blueprint — connect the GitHub repo and this config is applied
-# automatically (Render dashboard -> New -> Blueprint -> select this repo).
+# Render blueprint — "New -> Blueprint" in the Render dashboard selects this
+# repo and applies it (same infra-as-code model as chankarts-lms-2026).
 services:
   - type: web
     name: pakkabill
     runtime: node
     plan: free
+    branch: main                # push to main = auto-deploy (no special branch)
     buildCommand: npm install --no-audit --no-fund
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: PAKKABILL_ENV
         value: production
-      # QR/verification links in every bill point here. If Render assigns a
-      # different URL (e.g. pakkabill-abc12.onrender.com), update this value
-      # in the Render dashboard -> Environment and restart.
+      # Every QR/verification link inside a bill is built from this URL.
+      # Set up the Cloudflare CNAME (pakkabill.deezipa.com) BEFORE generating
+      # real bills, or their QR codes will not resolve yet.
       - key: PUBLIC_APP_URL
-        value: https://pakkabill.onrender.com
+        value: https://pakkabill.deezipa.com
       - key: PAKKABILL_HOST
         value: 0.0.0.0
