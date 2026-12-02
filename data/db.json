@@ -28,7 +28,39 @@
         "label": "Shop 12, Lajpat Nagar, New Delhi"
       },
       "joinedAt": "2026-10-12",
-      "pinHash": "scrypt$16384$52oTtbP3ZPJc74ko4XX/dw==$EOjy2WTK+l9EjnwT71t4U4K3yo7gH+NG3gOzSekFGJA="
+      "pinHash": "scrypt$16384$52oTtbP3ZPJc74ko4XX/dw==$EOjy2WTK+l9EjnwT71t4U4K3yo7gH+NG3gOzSekFGJA=",
+      "businessType": {
+        "catId": "fitness",
+        "subId": "nutrition",
+        "leafId": "diet",
+        "label": "Fitness & Wellness · Diet & wellness consulting · Dietician & nutrition services"
+      },
+      "products": [
+        {
+          "id": "PR1796209517161",
+          "name": "Diet consultation",
+          "kind": "service",
+          "rate": 1000,
+          "note": "",
+          "timesUsed": 0
+        },
+        {
+          "id": "PR1796209526287",
+          "name": "Monthly diet plan",
+          "kind": "service",
+          "rate": 3500,
+          "note": "",
+          "timesUsed": 0
+        },
+        {
+          "id": "PR1796209529767",
+          "name": "Follow-up session",
+          "kind": "service",
+          "rate": 600,
+          "note": "",
+          "timesUsed": 0
+        }
+      ]
     },
     {
       "id": "S2",

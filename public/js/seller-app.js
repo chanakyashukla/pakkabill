@@ -521,7 +521,8 @@
       <td class="num">${p.timesUsed || 0}</td>
       <td class="actions-cell">
         <button class="btn btn-ghost btn-sm" data-use="${esc(p.name)}" data-rate="${p.rate}">Use in bill</button>
-        <button class="btn btn-danger btn-sm" data-del="${p.id}">Remove</button>
+        <button class="btn btn-ghost btn-sm" data-edit="${p.id}">Edit</button>
+        <button class="btn btn-danger btn-sm" data-del="${p.id}">Delete</button>
       </td></tr>`).join('')
       || `<tr><td colspan="5">${emptyState('☰', 'No services saved yet', 'Add your regular services above — then pick them from a dropdown while billing.')}</td></tr>`;
 
@@ -574,8 +575,12 @@
       addItemRow({ desc: b.dataset.use, qty: 1, rate: Number(b.dataset.rate), discountPct: 0 });
       goto('create-bill');
     }));
+    $('prod-body').querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => editProduct(b.dataset.edit)));
     $('prod-body').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      const p = (state.products || []).find((x) => x.id === b.dataset.del);
+      if (!confirm(`Delete "${p ? p.name : 'this service'}" from your saved services?`)) return;
       await api('/api/products', 'DELETE', { id: b.dataset.del });
+      toast('Service deleted', 'ok');
       await load(); renderProducts();
     }));
     $('prod-suggest').querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', async () => {
@@ -587,14 +592,37 @@
 
   async function saveProduct() {
     try {
-      await api('/api/products', 'POST', {
-        name: $('p-name').value, kind: $('p-kind').value,
-        rate: Number($('p-rate').value || 0), note: $('p-note').value,
-      });
-      toast('Saved — it will appear in the bill dropdown', 'ok');
-      $('p-name').value = ''; $('p-rate').value = ''; $('p-note').value = '';
+      const id = $('p-id').value;
+      const body = { name: $('p-name').value, kind: 'service', rate: Number($('p-rate').value || 0), note: $('p-note').value };
+      if (id) {
+        await api('/api/products', 'PUT', { ...body, id });
+        toast('Service updated ✓', 'ok');
+      } else {
+        await api('/api/products', 'POST', body);
+        toast('Saved — it will appear in the bill dropdown', 'ok');
+      }
+      resetProductForm();
       await load(); renderProducts();
     } catch (ex) { toast('⚠ ' + ex.message, 'no'); }
+  }
+  function editProduct(id) {
+    const p = (state.products || []).find((x) => x.id === id);
+    if (!p) return;
+    $('p-id').value = p.id;
+    $('p-name').value = p.name;
+    $('p-rate').value = p.rate;
+    $('p-note').value = p.note || '';
+    $('p-form-title').textContent = 'Edit service';
+    $('p-save').textContent = 'Save changes';
+    $('p-cancel').style.display = '';
+    document.getElementById('sec-products').scrollIntoView({ behavior: 'smooth' });
+    $('p-name').focus();
+  }
+  function resetProductForm() {
+    $('p-id').value = ''; $('p-name').value = ''; $('p-rate').value = ''; $('p-note').value = '';
+    $('p-form-title').textContent = 'Add a service';
+    $('p-save').textContent = 'Save to My Services';
+    $('p-cancel').style.display = 'none';
   }
 
   async function saveBusinessType() {
@@ -872,6 +900,7 @@
   $('q-create').addEventListener('click', createQuotation);
   $('e-save').addEventListener('click', saveExpense);
   $('p-save').addEventListener('click', saveProduct);
+  $('p-cancel').addEventListener('click', resetProductForm);
   $('bt-save').addEventListener('click', saveBusinessType);
   $('prod-add-all').addEventListener('click', addAllRecommended);
   $('tour-start').addEventListener('click', () => window.PBTour?.start());

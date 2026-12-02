@@ -316,14 +316,16 @@
             <div class="sub">Save the services you provide — then pick them from a dropdown while billing instead of typing again.</div></div>
         </div>
         <div class="s-card">
-          <h2>Add a service</h2>
+          <h2 id="p-form-title">Add a service</h2>
+          <input type="hidden" id="p-id">
           <div class="form-grid">
             <div class="field"><label for="p-name">Service name *</label><input id="p-name" placeholder="e.g. Haircut &amp; styling"></div>
             
             <div class="field"><label for="p-rate">Standard rate (₹)</label><input id="p-rate" inputmode="decimal"></div>
             <div class="field"><label for="p-note">Note (optional)</label><input id="p-note" placeholder="e.g. includes fitting"></div>
           </div>
-          <div class="form-actions"><button class="btn btn-primary" id="p-save">Save to My Services</button></div>
+          <div class="form-actions"><button class="btn btn-primary" id="p-save">Save to My Services</button>
+            <button class="btn btn-ghost" id="p-cancel" style="display:none">Cancel edit</button></div>
         </div>
         <div class="s-card">
           <h2>Saved services</h2>

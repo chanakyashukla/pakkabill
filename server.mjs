@@ -819,6 +819,18 @@ const server = http.createServer(async (req, res) => {
         who.seller.products.push(item); saveDb();
         return json(res, 200, { ok: true, product: item });
       }
+      if (req.method === 'PUT') {
+        // edit an existing saved service
+        const b = await readBody(req);
+        const item = (who.seller.products || []).find((x) => x.id === b.id);
+        if (!item) return json(res, 404, { error: 'Service not found' });
+        if (!String(b.name || '').trim()) return json(res, 400, { error: 'Name is required' });
+        item.name = String(b.name).trim().slice(0, 120);
+        item.note = String(b.note || '').slice(0, 160);
+        item.rate = Math.max(0, Number(b.rate || 0));
+        saveDb();
+        return json(res, 200, { ok: true, product: item });
+      }
       if (req.method === 'DELETE') {
         const b = await readBody(req);
         who.seller.products = (who.seller.products || []).filter((p) => p.id !== b.id);

@@ -75,7 +75,8 @@ test('a11y: visible focus, labels, non-colour status, aria', () => {
   assert.ok(css.includes(':focus-visible'), 'focus indicator');
   assert.ok(html.includes('aria-label="Seller navigation"'), 'nav landmark labelled');
   // every form control has a label or aria-label
-  const controls = [...html.matchAll(/<(input|select|textarea)\b([^>]*)>/g)];
+  const controls = [...html.matchAll(/<(input|select|textarea)\b([^>]*)>/g)]
+    .filter(([, , attrs]) => !attrs.includes('type="hidden"')); // hidden inputs are not user-facing
   for (const [, tag, attrs] of controls) {
     const id = (attrs.match(/id="([^"]+)"/) || [])[1];
     const hasAria = attrs.includes('aria-label');
@@ -491,4 +492,55 @@ test('sharing: direct PDF link serves the document itself, publicly and read-onl
   const bill = fs.readFileSync(path.join(ROOT, 'public', 'bill.html'), 'utf8');
   assert.ok(bill.includes('/shared/'), 'share message carries the direct PDF link');
   assert.ok(bill.includes('navigator.share'), 'phones send the actual PDF file');
+});
+
+// ---------------------------------------------------------- services CRUD
+test('services: save, edit and delete — full CRUD on the catalogue', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'sv' });
+  const created = await (await req('/api/products', {
+    method: 'POST', role: 'sv', body: { name: 'Haircut & styling', kind: 'service', rate: 150, note: 'per visit' },
+  })).json();
+  assert.ok(created.product.id, 'saved');
+
+  // EDIT
+  const edited = await (await req('/api/products', {
+    method: 'PUT', role: 'sv', body: { id: created.product.id, name: 'Haircut & styling — premium', rate: 250, note: 'incl. wash' },
+  })).json();
+  assert.equal(edited.product.rate, 250, 'rate updated');
+  assert.equal(edited.product.name, 'Haircut & styling — premium', 'name updated');
+  const list = await (await req('/api/products', { role: 'sv' })).json();
+  const found = list.products.find((x) => x.id === created.product.id);
+  assert.equal(found.rate, 250, 'edit persisted');
+
+  // missing/invalid edit rejected
+  assert.equal((await req('/api/products', { method: 'PUT', role: 'sv', body: { id: created.product.id, name: '  ' } })).status, 400);
+  assert.equal((await req('/api/products', { method: 'PUT', role: 'sv', body: { id: 'PR-none', name: 'x' } })).status, 404);
+
+  // DELETE
+  await req('/api/products', { method: 'DELETE', role: 'sv', body: { id: created.product.id } });
+  const after = await (await req('/api/products', { role: 'sv' })).json();
+  assert.equal(after.products.find((x) => x.id === created.product.id), undefined, 'deleted');
+
+  // cross-provider isolation on edit/delete
+  const created2 = await (await req('/api/products', {
+    method: 'POST', role: 'sv', body: { name: 'Private service', kind: 'service', rate: 100 },
+  })).json();
+  await req('/api/login', { method: 'POST', body: { userId: 'PB002', pin: '2222' }, role: 'sv2' });
+  const crossEdit = await req('/api/products', { method: 'PUT', role: 'sv2', body: { id: created2.product.id, name: 'Hacked', rate: 1 } });
+  assert.equal(crossEdit.status, 404, "cannot edit another provider's service");
+  const crossDel = await req('/api/products', { method: 'DELETE', role: 'sv2', body: { id: created2.product.id } });
+  assert.equal(crossDel.status, 200, 'delete is scoped to own catalogue');
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'sv' });
+  const mine = await (await req('/api/products', { role: 'sv' })).json();
+  assert.ok(mine.products.find((x) => x.id === created2.product.id), "other provider's delete did not touch mine");
+});
+
+test('services: UI supports save, edit and delete', () => {
+  const seller = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  assert.ok(seller.includes('id="p-id"') && seller.includes('p-form-title'), 'edit mode present');
+  assert.ok(seller.includes('id="p-cancel"'), 'cancel edit available');
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
+  assert.ok(app.includes('data-edit') && app.includes('function editProduct'), 'edit action wired');
+  assert.ok(app.includes('data-del') && app.includes('DELETE'), 'delete action wired');
+  assert.ok(app.includes("'PUT'"), 'edits persist through the API');
 });
