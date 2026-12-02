@@ -1,0 +1,15 @@
+# runtime data — sessions, PIN hashes, bills, uploads.
+# Fresh clones get demo seed data automatically (seedDb in server.mjs).
+data/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+
+# logs
+*.log
+nohup.out
+
+# node (stdlib-only project — no deps expected, but just in case)
+node_modules/
