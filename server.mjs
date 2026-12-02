@@ -125,6 +125,20 @@ db.resetRequests = db.resetRequests || [];
   for (const s of Object.values(db.sessions)) {
     if (!s.expiresAt) { s.expiresAt = new Date(Date.now() + 12 * 3600000).toISOString(); s.revoked = false; }
   }
+  // support tickets: migrate legacy single-message tickets to the conversation
+  // model (messages[] + unread flags)
+  for (const t of db.tickets) {
+    if (!t.messages) {
+      t.messages = t.message ? [{ id: 'M1', by: 'seller', byName: 'provider', at: t.createdAt, text: t.message }] : [];
+      delete t.message;
+      t.status = t.status || 'open';
+      t.priority = t.priority || 'normal';
+      t.adminUnread = true;
+      t.sellerUnread = false;
+      t.internalNotes = [];
+    }
+  }
+
   // User IDs: service providers are identified with the PB (PakkaBill service
   // provider) prefix — legacy SELL* ids are renamed once, audited
   let renamed = 0;
@@ -565,29 +579,64 @@ const server = http.createServer(async (req, res) => {
       saveDb();
       return json(res, 200, { ok: true });
     }
+    // ---- support: create ticket OR reply to one
     if (route === '/api/support' && req.method === 'POST') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       const b = await readBody(req);
+      db.tickets = db.tickets || [];
+      if (b.id) {
+        // reply to an existing conversation
+        const t = db.tickets.find((x) => x.id === b.id && x.sellerId === who.seller.id);
+        if (!t) return json(res, 404, { error: 'Ticket not found' });
+        if (!String(b.message || '').trim()) return json(res, 400, { error: 'Message is required' });
+        if (['resolved', 'closed'].includes(t.status)) {
+          if (!/reopen/i.test(String(b.action || ''))) t.status = 'waiting_for_admin';
+        }
+        t.messages = t.messages || [];
+        t.messages.push({ id: 'M' + (t.messages.length + 1), by: 'seller', byName: who.seller.brandName, at: new Date().toISOString(), text: String(b.message).slice(0, 2000) });
+        t.adminUnread = true; t.sellerUnread = false;
+        t.updatedAt = new Date().toISOString();
+        saveDb();
+        return json(res, 200, { ok: true });
+      }
       if (!String(b.subject || '').trim() || !String(b.message || '').trim()) {
         return json(res, 400, { error: 'Subject and message are required' });
       }
-      db.tickets = db.tickets || [];
       const t = {
-        id: 'T' + (db.tickets.length + 1), sellerId: who.seller.id,
-        subject: String(b.subject).slice(0, 160), message: String(b.message).slice(0, 2000),
-        category: String(b.category || 'general'), status: 'open',
-        createdAt: new Date().toISOString(), replies: [],
+        id: 'T' + String(db.tickets.length + 1).padStart(3, '0'), sellerId: who.seller.id,
+        subject: String(b.subject).slice(0, 160),
+        category: String(b.category || 'general'), status: 'open', priority: 'normal',
+        messages: [{ id: 'M1', by: 'seller', byName: who.seller.brandName, at: new Date().toISOString(), text: String(b.message).slice(0, 2000) }],
+        internalNotes: [], adminUnread: true, sellerUnread: false,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       };
       db.tickets.push(t); saveDb();
       return json(res, 200, { ok: true, ticket: t });
     }
+
+    // ---- support: provider's own tickets with conversation (no internal notes)
     if (route === '/api/support') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       const mine = (db.tickets || []).filter((t) => t.sellerId === who.seller.id)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      return json(res, 200, { tickets: mine });
+        .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)))
+        .map((t) => ({
+          id: t.id, subject: t.subject, category: t.category, status: t.status, priority: t.priority,
+          createdAt: t.createdAt, updatedAt: t.updatedAt,
+          unread: !!t.sellerUnread,
+          messages: (t.messages || []).map((m) => ({ at: m.at, by: m.by, byName: m.byName, text: m.text })),
+        }));
+      return json(res, 200, { tickets: mine, newCount: mine.filter((t) => t.unread).length });
+    }
+
+    // ---- support: provider marks conversations seen
+    if (route === '/api/support/seen' && req.method === 'POST') {
+      if (!who || who.role !== 'seller') return json(res, 401, { error: 'Session expired — please log in again' });
+      const b = await readBody(req);
+      const t = (db.tickets || []).find((x) => x.sellerId === who.seller.id && (!b.id || x.id === b.id));
+      if (t) { t.sellerUnread = false; saveDb(); }
+      return json(res, 200, { ok: true });
     }
 
     // ------------------------------------------------ provider bill logo
@@ -951,6 +1000,8 @@ const server = http.createServer(async (req, res) => {
       });
       return json(res, 200, {
         sellers,
+        supportNew: (db.tickets || []).filter((t) => t.adminUnread).length,
+        openTickets: (db.tickets || []).filter((t) => !['resolved', 'closed'].includes(t.status)).length,
         totals: {
           sellers: db.sellers.length,
           pending: db.sellers.filter((s) => s.status === 'pending').length,
@@ -1001,6 +1052,34 @@ const server = http.createServer(async (req, res) => {
       saveDb();
       audit(who, 'seller.' + s.status, s.userId, 'ok', b.reason || '');
       return json(res, 200, { ok: true, sellerId: s.id, status: s.status, historyPreserved: true });
+    }
+
+    // ---- delete a mistakenly created provider (only if it never issued a record)
+    if (route === '/api/admin/seller-delete' && req.method === 'POST') {
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
+      const denied = requirePerm(who.admin, 'seller.update');
+      if (denied) { audit(who, 'seller.delete', '-', 'denied', denied); return json(res, 403, { error: denied }); }
+      const b = await readBody(req);
+      const s1 = db.sellers.find((x) => x.id === b.sellerId);
+      if (!s1) return json(res, 404, { error: 'Provider not found' });
+      if (!String(b.reason || '').trim()) return json(res, 400, { error: 'A reason is required' });
+      const payments = db.payments.filter((x) => x.sellerId === s1.id);
+      const quotes = db.quotations.filter((x) => x.sellerId === s1.id);
+      if (payments.length || quotes.length) {
+        // financial history is never destroyed — archival is the only path
+        return json(res, 409, {
+          error: `This provider already has ${payments.length} bill(s) and ${quotes.length} estimate(s). Financial records are never deleted — use Archive instead.`,
+          hasRecords: true,
+        });
+      }
+      db.sellers = db.sellers.filter((x) => x.id !== s1.id);
+      db.tickets = (db.tickets || []).filter((t) => t.sellerId !== s1.id);
+      db.resetRequests = (db.resetRequests || []).filter((r) => r.sellerId !== s1.id);
+      const revoked = revokeAllSessions(db, 'seller', s1.id);
+      saveDb();
+      audit(who, 'seller.deleted', s1.userId, 'ok', `mistaken profile removed; ${revoked} session(s) revoked; reason: ${String(b.reason).slice(0, 120)}`);
+      return json(res, 200, { ok: true, deleted: s1.userId, revokedSessions: revoked });
     }
 
     if (route === '/api/admin/request-docs' && req.method === 'POST') {
@@ -1208,6 +1287,60 @@ const server = http.createServer(async (req, res) => {
         audit(who, 'staff.create', b.userId, 'ok', `role ${b.role}`);
         return json(res, 200, { ok: true, userId: String(b.userId).toUpperCase(), tempPin, expiresInHours: 72 });
       }
+    }
+
+    // ------------------------------------------------ support desk (admin)
+    if (route === '/api/admin/tickets' && req.method !== 'POST') {
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      const denied = requirePerm(who.admin, 'support.view') || requirePerm(who.admin, 'support.manage');
+      if (denied && !can(who.admin, 'support.view') && !can(who.admin, 'support.manage')) return json(res, 403, { error: denied });
+      const q = url.searchParams.get('q') || '';
+      const st = url.searchParams.get('status') || '';
+      let rows = (db.tickets || []).slice().sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)));
+      if (q) rows = rows.filter((t) => (t.subject + ' ' + t.id + ' ' + (t.messages || []).map((m) => m.text).join(' ')).toLowerCase().includes(q.toLowerCase()));
+      if (st) rows = rows.filter((t) => t.status === st);
+      const out = rows.map((t) => ({
+        id: t.id, subject: t.subject, category: t.category, status: t.status, priority: t.priority,
+        assignedTo: t.assignedTo || '', createdAt: t.createdAt, updatedAt: t.updatedAt || t.createdAt,
+        newForAdmin: !!t.adminUnread,
+        provider: (db.sellers.find((s) => s.id === t.sellerId) || {}).brandName || '—',
+        providerId: t.sellerId,
+        messages: (t.messages || []).map((m) => ({ at: m.at, by: m.by, byName: m.byName, text: m.text })),
+        internalNotes: (t.internalNotes || []).map((n) => ({ at: n.at, byName: n.byName, text: n.text })),
+      }));
+      return json(res, 200, { tickets: out, newCount: (db.tickets || []).filter((t) => t.adminUnread).length });
+    }
+
+    if (route === '/api/admin/tickets' && req.method === 'POST') {
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      const denied = requirePerm(who.admin, 'support.manage') || requirePerm(who.admin, 'support.view');
+      if (denied && !can(who.admin, 'support.manage')) { audit(who, 'support.action', '-', 'denied', denied); return json(res, 403, { error: denied }); }
+      const b = await readBody(req);
+      const t = (db.tickets || []).find((x) => x.id === b.id);
+      if (!t) return json(res, 404, { error: 'Ticket not found' });
+      if (b.status) t.status = String(b.status);
+      if (b.priority) t.priority = String(b.priority);
+      if (b.assignedTo !== undefined) t.assignedTo = String(b.assignedTo);
+      if (b.internal) {
+        // internal notes are NEVER returned to the provider
+        t.internalNotes = t.internalNotes || [];
+        t.internalNotes.push({ at: new Date().toISOString(), byName: who.admin.name, text: String(b.message || '').slice(0, 2000) });
+        audit(who, 'support.internal_note', t.id, 'ok', t.subject.slice(0, 80));
+      } else if (String(b.message || '').trim()) {
+        t.messages = t.messages || [];
+        t.messages.push({ id: 'M' + (t.messages.length + 1), by: 'admin', byName: who.admin.name, at: new Date().toISOString(), text: String(b.message).slice(0, 2000) });
+        t.sellerUnread = true; t.adminUnread = false;
+        if (t.status === 'open') t.status = 'waiting_for_provider';
+        audit(who, 'support.replied', t.id, 'ok', t.subject.slice(0, 80));
+      }
+      if (b.action === 'resolve') t.status = 'resolved';
+      if (b.action === 'close') t.status = 'closed';
+      if (b.action === 'reopen') t.status = 'waiting_for_admin';
+      if (b.action === 'escalate') { t.priority = 'high'; t.escalated = true; }
+      t.updatedAt = new Date().toISOString();
+      if (b.markSeen !== false) t.adminUnread = false;
+      saveDb();
+      return json(res, 200, { ok: true, status: t.status });
     }
 
     // ------------------------------------------------ audit trail

@@ -8,7 +8,7 @@
       "role": "super_admin",
       "status": "active",
       "credential": {
-        "lastLoginAt": "2026-12-02T11:26:36.636Z"
+        "lastLoginAt": "2026-12-02T12:48:50.254Z"
       }
     }
   ],
@@ -63,7 +63,10 @@
           "note": "",
           "timesUsed": 0
         }
-      ]
+      ],
+      "credential": {
+        "lastLoginAt": "2026-12-02T12:24:35.052Z"
+      }
     },
     {
       "id": "S2",
@@ -125,6 +128,86 @@
       },
       "joinedAt": "2026-11-25",
       "reviewedAt": "2026-11-25T17:08:10.995Z"
+    },
+    {
+      "id": "S8",
+      "userId": "PB108",
+      "status": "pending",
+      "createdBy": "admin",
+      "credential": {
+        "tempIssuedAt": "2026-12-02T12:32:49.697Z"
+      },
+      "pinHash": "scrypt$16384$3wMjZHCjBcO+DnUVDXtXQg==$m8qub85GeqdHXnmkn61Nx1WrbPkGUb6xyMxhELJx28s=",
+      "mustChangePin": true,
+      "tempPinHash": "scrypt$16384$owVjku0gJk37Pq6plgk3IA==$M/DjfPLw2lOC9SDupX3kJT58TJPWOh2fe01C7L7PoW8=",
+      "tempPinExpiresAt": "2026-12-05T12:32:49.761Z",
+      "brandName": "xyzx",
+      "enterpriseName": "zxczxc",
+      "ownerName": "zzcxzc",
+      "pan": "ABCD12345",
+      "aadhaarLast4": "7894",
+      "phone": "9876543211",
+      "email": "",
+      "category": "food",
+      "sellerType": "fixed_shop",
+      "businessType": {
+        "catId": "food",
+        "subId": "street-food",
+        "leafId": "chaat-snacks",
+        "label": "Food & Beverage · Street food, snacks & beverages · Chaat & snack stall"
+      },
+      "location": {
+        "pin": "",
+        "label": ""
+      },
+      "gst": {
+        "status": "unregistered",
+        "gstin": ""
+      },
+      "kyc": {
+        "proofType": "pan",
+        "docName": "",
+        "consent": true,
+        "submittedAt": "2026-12-02T12:32:49.761Z"
+      },
+      "joinedAt": "2026-12-02"
+    },
+    {
+      "id": "S9",
+      "userId": "PB109",
+      "status": "pending",
+      "createdBy": "admin",
+      "credential": {
+        "tempIssuedAt": "2026-12-02T12:47:30.395Z"
+      },
+      "pinHash": "scrypt$16384$aWG5kvKZTokMaWytoyqaXw==$626Zz6aiknUQXO2vW93kQOSiatMQu8CoBcQAC+/TuL0=",
+      "mustChangePin": true,
+      "tempPinHash": "scrypt$16384$QDD6JQqssZp5YhFMwntt2Q==$ISd1fCgQWoummhrfvNZZPxrLSZT/UnkBnI7GG3Avqyk=",
+      "tempPinExpiresAt": "2026-12-05T12:47:30.434Z",
+      "brandName": "Quick Check Co",
+      "enterpriseName": "Quick Check Co",
+      "ownerName": "QC Owner",
+      "pan": "BBBBB2222B",
+      "aadhaarLast4": "",
+      "phone": "9000000002",
+      "email": "",
+      "category": "professional_services",
+      "sellerType": "service_provider",
+      "location": {
+        "pin": "",
+        "label": ""
+      },
+      "gst": {
+        "status": "unregistered",
+        "gstin": ""
+      },
+      "kyc": {
+        "proofType": "pan",
+        "docName": "",
+        "consent": true,
+        "submittedAt": "2026-12-02T12:47:30.434Z"
+      },
+      "joinedAt": "2026-12-02"
     }
   ],
   "payments": [
@@ -886,9 +969,50 @@
       "createdAt": "2026-12-02T11:26:36.637Z",
       "expiresAt": "2026-12-02T23:26:36.637Z",
       "revoked": false
+    },
+    "b87d46b245738a92e20a0255fef61d619c8f9a29b11a44d2": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T12:23:08.029Z",
+      "expiresAt": "2026-12-03T00:23:08.029Z",
+      "revoked": true
+    },
+    "e70202e8977299668dd819fcab58c564ecac098c9ef46198": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T12:24:35.052Z",
+      "expiresAt": "2026-12-03T00:24:35.052Z",
+      "revoked": true
+    },
+    "b4184229b94979b884f701aa20d18cf23a48beeb1e3d7d49": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T12:26:16.662Z",
+      "expiresAt": "2026-12-03T00:26:16.662Z",
+      "revoked": false
+    },
+    "a772b409141e5845f69899b09875a75ddebb88ebc001b9b2": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T12:47:30.386Z",
+      "expiresAt": "2026-12-03T00:47:30.386Z",
+      "revoked": false
+    },
+    "11d990f093517fa9750d7ecb5192410f527c49866348b25d": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T12:48:50.254Z",
+      "expiresAt": "2026-12-03T00:48:50.254Z",
+      "revoked": false
     }
   },
-  "seq": 7,
+  "seq": 10,
   "quotations": [
     {
       "id": "Q7",
@@ -945,7 +1069,30 @@
       "statusHistory": []
     }
   ],
-  "tickets": [],
+  "tickets": [
+    {
+      "id": "T1",
+      "sellerId": "S1",
+      "subject": "how to create a bill",
+      "category": "general",
+      "status": "open",
+      "createdAt": "2026-12-02T12:25:49.268Z",
+      "replies": [],
+      "messages": [
+        {
+          "id": "M1",
+          "by": "seller",
+          "byName": "provider",
+          "at": "2026-12-02T12:25:49.268Z",
+          "text": "how to create a bill"
+        }
+      ],
+      "priority": "normal",
+      "adminUnread": true,
+      "sellerUnread": false,
+      "internalNotes": []
+    }
+  ],
   "audit": [
     {
       "id": "AU1-mwwcvezz",
@@ -1167,6 +1314,136 @@
       "target": "ADMIN001",
       "result": "ok",
       "detail": ""
+    },
+    {
+      "id": "AU18-mx63jtod",
+      "ts": "2026-12-02T12:23:08.029Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU19-mx63loto",
+      "ts": "2026-12-02T12:24:35.052Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "login.ok",
+      "target": "PB001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU20-mx63nv86",
+      "ts": "2026-12-02T12:26:16.662Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU21-mx63wajm",
+      "ts": "2026-12-02T12:32:49.762Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "seller.create",
+      "target": "PB108",
+      "result": "ok",
+      "detail": "one-time credential issued for xyzx"
+    },
+    {
+      "id": "AU22-mx64f61e",
+      "ts": "2026-12-02T12:47:30.386Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU23-mx64f62q",
+      "ts": "2026-12-02T12:47:30.434Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "seller.create",
+      "target": "PB109",
+      "result": "ok",
+      "detail": "one-time credential issued for Quick Check Co"
+    },
+    {
+      "id": "AU24-mx64gvny",
+      "ts": "2026-12-02T12:48:50.254Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU25-mx64gvo7",
+      "ts": "2026-12-02T12:48:50.263Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "seller.create",
+      "target": "BBBBB2222B",
+      "result": "rejected",
+      "detail": "duplicate PAN"
+    },
+    {
+      "id": "AU26-mx64h8sa",
+      "ts": "2026-12-02T12:49:07.258Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "seller.create",
+      "target": "PB110",
+      "result": "ok",
+      "detail": "one-time credential issued for Quick Check Co"
+    },
+    {
+      "id": "AU27-mx64h8tz",
+      "ts": "2026-12-02T12:49:07.319Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "seller.deleted",
+      "target": "PB110",
+      "result": "ok",
+      "detail": "mistaken profile removed; 0 session(s) revoked; reason: quick live check"
     }
   ],
   "resetRequests": [],

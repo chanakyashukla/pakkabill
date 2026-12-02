@@ -15,6 +15,7 @@
   </div>
   <div class="who">
     <span id="who-name"></span>
+    <button class="btn btn-sm" id="notif-btn" style="display:none" onclick="document.getElementById('support-card').scrollIntoView({behavior:'smooth'})">✉ Support <b id="notif-count" class="badge" style="margin-left:4px">0</b></button>
     <button class="btn-amber btn-sm" onclick="logout()">Logout</button>
   </div>
 </div>
@@ -75,6 +76,51 @@
     </div>
   </div>
 
+  <div class="card" style="margin-top:16px" id="support-card">
+    <h2>✉ Support desk — provider conversations</h2>
+    <div class="muted" style="margin-bottom:8px">
+      Every request a provider raises lands here. Reply in the thread — the provider sees it in their
+      Support section. <b>Internal notes</b> stay in this console only and are never shown to providers.
+    </div>
+    <div class="row" style="gap:8px;align-items:end">
+      <div><label>Search</label><input id="tk-q" placeholder="subject, text or ticket id"></div>
+      <div><label>Status</label>
+        <select id="tk-status">
+          <option value="">All</option><option value="open">Open</option>
+          <option value="waiting_for_admin">Waiting for admin</option>
+          <option value="waiting_for_provider">Waiting for provider</option>
+          <option value="resolved">Resolved</option><option value="closed">Closed</option>
+        </select></div>
+      <button class="btn btn-sm" id="tk-refresh">Refresh</button>
+    </div>
+    <table class="s-table" style="margin-top:10px">
+      <thead><tr><th>Ticket</th><th>Provider</th><th>Category</th><th>Updated</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="tk-body"></tbody>
+    </table>
+  </div>
+
+  <div class="card" id="ticket-thread-card" style="margin-top:16px;display:none">
+    <h2 id="tt-title">Conversation</h2>
+    <div id="tt-meta" class="muted"></div>
+    <div id="tt-thread" style="margin-top:10px;max-height:340px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc"></div>
+    <div class="row" style="margin-top:10px;gap:8px;align-items:end">
+      <div style="flex:1"><label>Reply to provider</label><textarea id="tt-reply" rows="2" placeholder="Write a reply the provider will see…"></textarea></div>
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px;align-items:end">
+      <div style="flex:1"><label>Internal note (admin only — never shown to provider)</label><textarea id="tt-note" rows="2" placeholder="Internal note…"></textarea></div>
+    </div>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn" id="tt-send">Send reply</button>
+      <button class="btn-ghost btn-sm" id="tt-note-save">Save internal note</button>
+      <button class="btn-ghost btn-sm" id="tt-resolve">Mark resolved</button>
+      <button class="btn-ghost btn-sm" id="tt-close">Close</button>
+      <button class="btn-ghost btn-sm" id="tt-reopen">Reopen</button>
+      <button class="btn-ghost btn-sm" id="tt-escalate">Escalate priority</button>
+      <select id="tt-priority"><option value="normal">Normal priority</option><option value="high">High priority</option></select>
+    </div>
+    <div id="tt-notes" class="muted" style="margin-top:10px"></div>
+  </div>
+
   <div class="card" style="margin-top:16px">
     <h2>📒 Service provider registry</h2>
     <table>
@@ -109,8 +155,9 @@
   <div class="card" style="margin-top:16px">
     <h2>💰 Fee model</h2>
     <div class="muted">
-      Per-bill platform fee, borne by the service provider: <b>3%</b> up to ₹1,000 and <b>5%</b> above,
-      <b>3%</b> below ₹1,000. No subscription, no setup fee, no tax lines on customer documents
+      Per-bill platform fee, borne by the service provider: <b>3%</b> up to ₹1,000 and <b>5%</b> above ₹1,000
+      (effective 2 Dec 2026; documents issued earlier keep the rules that applied to them).
+      No subscription, no setup fee, no tax lines on customer documents
       (GSTIN is optional; PAN is mandatory).
     </div>
   </div>
@@ -338,6 +385,16 @@ async function createSeller() {
     out.style.display = 'inline-block';
   }
 }
+// Role guard: verify the session really is an admin, else go to login.
+// (This was missing — every dashboard load died with "requireRole is not defined".)
+async function requireRole(role) {
+  try {
+    const me = await api('/api/me');
+    if (!me || me.role !== role) { location.href = '/login.html'; return null; }
+    return me;
+  } catch { location.href = '/login.html'; return null; }
+}
+
 async function load() {
   try {
     await loadInner();
@@ -396,9 +453,10 @@ async function loadInner() {
       <td>${money(s.fees)}</td>
       <td>${statusBadge(s.status)}</td>
       <td class="actions-cell">
-        <button class="btn btn-sm" onclick="openProvider('${s.id}')">Profile</button>
+        <button class="btn btn-sm" onclick="openProvider('${s.id}')">View</button>
         <button class="btn-ghost btn-sm" onclick="editProvider('${s.id}')">Edit</button>
-        <button class="btn-danger btn-sm" onclick="resetPinProvider('${s.id}')">Reset PIN</button>
+        <button class="btn-ghost btn-sm" onclick="resetPinProvider('${s.id}')">Reset PIN</button>
+        <button class="btn-danger btn-sm" onclick="deleteProvider('${s.id}')">Delete</button>
       </td>
     </tr>`).join('');
 
@@ -431,6 +489,100 @@ async function loadInner() {
   } catch { /* audit is permission-gated */ }
 }
 load();
+loadTickets().catch(() => {});
+
+// ------------------------------------------------ support desk
+let openTicketId = null;
+
+async function loadTickets() {
+  const q = document.getElementById('tk-q').value.trim();
+  const st = document.getElementById('tk-status').value;
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (st) params.set('status', st);
+  const d = await api('/api/admin/tickets' + (params.toString() ? '?' + params : ''));
+  const nb = document.getElementById('notif-btn');
+  if (d.newCount > 0) { nb.style.display = ''; document.getElementById('notif-count').textContent = d.newCount; }
+  else nb.style.display = 'none';
+  document.getElementById('tk-body').innerHTML = d.tickets.map((t) => `
+    <tr ${t.newForAdmin ? 'style="background:#fff7ed"' : ''}>
+      <td><b>${esc(t.id)}</b> · ${esc(t.subject)}${t.newForAdmin ? ' <span class="badge">NEW</span>' : ''}</td>
+      <td>${esc(t.provider)}</td><td>${esc(t.category)}</td>
+      <td>${esc(String(t.updatedAt || t.createdAt).slice(0, 16).replace('T', ' '))}</td>
+      <td>${statusBadge(['resolved', 'closed'].includes(t.status) ? 'verified' : t.status === 'open' ? 'pending' : 'open')}</td>
+      <td><button class="btn-ghost btn-sm" onclick="openTicket('${t.id}')">Open</button></td>
+    </tr>`).join('')
+    || '<tr><td colspan="6" class="muted">No tickets.</td></tr>';
+  const cur = openTicketId && d.tickets.find((t) => t.id === openTicketId);
+  if (cur) renderThread(cur);
+}
+
+function renderThread(t) {
+  document.getElementById('ticket-thread-card').style.display = '';
+  document.getElementById('tt-title').textContent = t.id + ' — ' + t.subject;
+  document.getElementById('tt-meta').innerHTML =
+    `Provider: <b>${esc(t.provider)}</b> · Category: ${esc(t.category)} · Status: <b>${esc(t.status)}</b> · Priority: <b>${esc(t.priority || 'normal')}</b>` +
+    (t.escalated ? ' · <span class="badge no">ESCALATED</span>' : '');
+  document.getElementById('tt-thread').innerHTML = (t.messages || []).map((m) => `
+    <div style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:${m.by === 'admin' ? '#dbeafe' : '#fff'};border:1px solid #e2e8f0">
+      <div style="font-size:12px;color:#64748b"><b>${m.by === 'admin' ? 'Admin' : esc(m.byName || 'Provider')}</b> · ${esc(String(m.at).slice(0, 16).replace('T', ' '))}</div>
+      <div style="white-space:pre-wrap">${esc(m.text)}</div>
+    </div>`).join('') || '<div class="muted">No messages.</div>';
+  document.getElementById('tt-notes').innerHTML = (t.internalNotes || []).length
+    ? '<b>Internal notes:</b>' + t.internalNotes.map((n) => `<div>• ${esc(String(n.at).slice(0, 16).replace('T', ' '))} ${esc(n.byName || '')} — ${esc(n.text)}</div>`).join('')
+    : '';
+  document.getElementById('tt-reply').value = '';
+  document.getElementById('tt-note').value = '';
+}
+
+async function openTicket(id) {
+  openTicketId = id;
+  const d = await api('/api/admin/tickets');
+  const t = d.tickets.find((x) => x.id === id);
+  if (!t) return;
+  renderThread(t);
+  document.getElementById('ticket-thread-card').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function ticketAction(body) {
+  if (!openTicketId) return;
+  try {
+    await api('/api/admin/tickets', 'POST', { id: openTicketId, markSeen: true, ...body });
+    if (window.PBUI) PBUI.toast('Done ✓', 'ok'); else alert('Done ✓');
+    await loadTickets();
+  } catch (ex) { alert('⚠ ' + ex.message); }
+}
+
+// ------------------------------------------------ delete a mistaken profile
+async function deleteProvider(id) {
+  const reason = prompt('This removes a provider profile that never issued a document.\nProviders with bills/estimates must be Archived instead.\n\nReason (recorded in the audit trail):');
+  if (reason === null) return;
+  if (!reason.trim()) { alert('A reason is required.'); return; }
+  try {
+    await api('/api/admin/seller-delete', 'POST', { sellerId: id, reason });
+    if (window.PBUI) PBUI.toast('Profile deleted ✓', 'ok'); else alert('Profile deleted ✓');
+    await load();
+    await loadTickets();
+  } catch (ex) { alert('⚠ ' + ex.message); }
+}
+
+document.getElementById('tk-refresh').addEventListener('click', () => loadTickets().catch((e) => alert('⚠ ' + e.message)));
+document.getElementById('tk-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadTickets().catch(() => {}); });
+document.getElementById('tk-status').addEventListener('change', () => loadTickets().catch(() => {}));
+document.getElementById('tt-send').addEventListener('click', () => {
+  const m = document.getElementById('tt-reply').value.trim();
+  if (m) ticketAction({ message: m });
+});
+document.getElementById('tt-note-save').addEventListener('click', () => {
+  const m = document.getElementById('tt-note').value.trim();
+  if (m) ticketAction({ internal: true, message: m });
+});
+document.getElementById('tt-resolve').addEventListener('click', () => ticketAction({ action: 'resolve' }));
+document.getElementById('tt-close').addEventListener('click', () => ticketAction({ action: 'close' }));
+document.getElementById('tt-reopen').addEventListener('click', () => ticketAction({ action: 'reopen' }));
+document.getElementById('tt-escalate').addEventListener('click', () => ticketAction({ action: 'escalate' }));
+document.getElementById('tt-priority').addEventListener('change', (e) => ticketAction({ priority: e.target.value }));
+
 document.getElementById('ns-create').addEventListener('click', createSeller);
 </script>
 </body>

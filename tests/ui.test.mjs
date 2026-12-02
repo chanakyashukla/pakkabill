@@ -622,3 +622,120 @@ test('admin: provider management UI present with actions', () => {
   assert.ok(!admin.includes('Sales (platform)'), 'no sales wording in the registry');
   assert.ok(admin.includes('provider-profile') && admin.includes('reset-pin'), 'wired to the new APIs');
 });
+
+// ---------------------------------------------------------- support desk roundtrip
+test('support: provider raises a ticket — admin sees it, replies, provider reads it', async () => {
+  // provider creates a request
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'sk' });
+  const created = await (await req('/api/support', {
+    method: 'POST', role: 'sk',
+    body: { category: 'documents', subject: 'Bill QR not scanning', message: 'The QR on my last bill does not open verification.' },
+  })).json();
+  assert.ok(created.ticket.id, 'ticket created');
+  assert.equal(created.ticket.messages.length, 1, 'conversation model: first message');
+
+  // admin desk lists it as new
+  await req('/api/login', { method: 'POST', body: { userId: 'ADMIN001', pin: '9876' }, role: 'sk-adm' });
+  const desk = await (await req('/api/admin/tickets', { role: 'sk-adm' })).json();
+  assert.ok(desk.newCount >= 1, 'admin notified of a new request');
+  const row = desk.tickets.find((t) => t.id === created.ticket.id);
+  assert.ok(row, 'ticket appears in the admin desk');
+  assert.equal(row.newForAdmin, true, 'flagged NEW');
+  assert.ok(row.provider.includes('Sharma'), 'provider name attached');
+
+  // admin replies + adds an internal note
+  await req('/api/admin/tickets', {
+    method: 'POST', role: 'sk-adm',
+    body: { id: row.id, message: 'Please re-open the bill and scan from the screen.', internal: false },
+  });
+  await req('/api/admin/tickets', {
+    method: 'POST', role: 'sk-adm',
+    body: { id: row.id, internal: true, message: 'INTERNAL: possible QR encoder regression on v0.7.' },
+  });
+
+  // provider sees the reply, NEVER the internal note
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'sk2' });
+  const mine = await (await req('/api/support', { role: 'sk2' })).json();
+  const t = mine.tickets.find((x) => x.id === created.ticket.id);
+  assert.equal(t.messages.length, 2, 'reply visible to provider');
+  assert.equal(t.unread, true, 'provider notified of the reply');
+  assert.ok(!JSON.stringify(mine).includes('QR encoder regression'), 'internal notes NEVER leak to the provider');
+  assert.ok(!JSON.stringify(mine).includes('internalNotes'), 'internal notes field not even present');
+
+  // provider replies back
+  await req('/api/support', { method: 'POST', role: 'sk2', body: { id: t.id, message: 'Tried from the screen — same result.' } });
+  const after = await (await req('/api/support', { role: 'sk2' })).json();
+  assert.equal(after.tickets.find((x) => x.id === t.id).messages.length, 3, 'conversation continues');
+
+  // mark seen clears the badge
+  await req('/api/support/seen', { method: 'POST', role: 'sk2', body: { id: t.id } });
+  const seen = await (await req('/api/support', { role: 'sk2' })).json();
+  assert.equal(seen.newCount, 0, 'badge cleared');
+});
+
+test('support: another provider cannot read or reply into a foreign ticket', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'fx1' });
+  const created = await (await req('/api/support', {
+    method: 'POST', role: 'fx1', body: { subject: 'Private matter', message: 'confidential' },
+  })).json();
+  await req('/api/login', { method: 'POST', body: { userId: 'PB002', pin: '2222' }, role: 'fx2' });
+  const other = await (await req('/api/support', { role: 'fx2' })).json();
+  assert.equal(other.tickets.find((t) => t.id === created.ticket.id), undefined, 'tickets are private');
+  const cross = await req('/api/support', { method: 'POST', role: 'fx2', body: { id: created.ticket.id, message: 'intrusion' } });
+  assert.equal(cross.status, 404, 'cannot reply into another provider ticket');
+});
+
+test('admin: delete a mistaken profile — clean accounts go, financial history is protected', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'ADMIN001', pin: '9876' }, role: 'del' });
+  // create a throwaway provider through the real admin route
+  const made = await (await req('/api/admin/sellers', {
+    method: 'POST', role: 'del',
+    body: {
+      brandName: 'Test Mistake LLP', ownerName: 'Test Owner', pan: 'AAAAA1111A', phone: '9000000001',
+      category: 'professional_services', sellerType: 'service_provider', proofType: 'pan',
+    },
+  })).json();
+  assert.ok(made.userId, 'throwaway provider created');
+
+  // reason is mandatory
+  const noReason = await req('/api/admin/seller-delete', { method: 'POST', role: 'del', body: { sellerId: made.sellerId || made.id } });
+  assert.ok([400, 404].includes(noReason.status), 'reason required (or id mismatch surfaces)');
+
+  // find the id from the registry if the create response shape differs
+  const ov = await (await req('/api/admin/overview', { role: 'del' })).json();
+  const row = ov.sellers.find((x) => x.userId === made.userId);
+  assert.ok(row, 'appears in the registry immediately after creation');
+  assert.equal((await req('/api/admin/seller-delete', { method: 'POST', role: 'del', body: { sellerId: row.id } })).status, 400, 'no reason, no delete');
+
+  // clean account deletes fine
+  const del = await (await req('/api/admin/seller-delete', {
+    method: 'POST', role: 'del', body: { sellerId: row.id, reason: 'created by mistake' },
+  })).json();
+  assert.equal(del.ok, true, 'clean profile removed');
+  const after = await (await req('/api/admin/overview', { role: 'del' })).json();
+  assert.equal(after.sellers.find((x) => x.userId === made.userId), undefined, 'gone from the registry');
+
+  // a provider WITH bills can never be deleted — archival only
+  const prov = ov.sellers.find((x) => x.userId === 'PB001');
+  const guarded = await req('/api/admin/seller-delete', { method: 'POST', role: 'del', body: { sellerId: prov.id, reason: 'try' } });
+  assert.equal(guarded.status, 409, 'financial history blocks deletion');
+  assert.ok((await guarded.json()).hasRecords, 'response explains archival is the path');
+});
+
+test('admin UI: dashboard guard, support desk and registry actions present', () => {
+  const admin = fs.readFileSync(path.join(ROOT, 'public', 'admin.html'), 'utf8');
+  assert.ok(/async function requireRole\(/.test(admin), 'requireRole is defined (it was missing — dashboard died)');
+  assert.ok(admin.includes("api('/api/me')"), 'role guard checks the live session');
+  assert.ok(admin.includes('id="tk-body"') && admin.includes('id="tt-thread"'), 'support desk with conversation thread');
+  assert.ok(/internal note \(admin only — never shown to provider\)/i.test(admin), 'internal notes clearly admin-only');
+  assert.ok(admin.includes("deleteProvider('"), 'registry has a Delete action');
+  assert.ok(admin.includes('/api/admin/seller-delete'), 'delete wired to the guarded API');
+  assert.ok(admin.includes('id="notif-btn"'), 'notification badge for new requests');
+  assert.ok((admin.match(/document\.getElementById\('tk-refresh'\)/g) || []).length === 1, 'listeners wired exactly once');
+  assert.ok(admin.includes('3%</b> up to ₹1,000 and <b>5%</b> above ₹1,000'), 'current fee model in the fee card');
+  assert.ok(!admin.includes('3%</b> below ₹1,000'), 'stale fee sentence removed');
+
+  const sellerApp = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
+  assert.ok(sellerApp.includes('data-thread') && sellerApp.includes('data-send'), 'provider side reads and replies in the thread');
+  assert.ok(sellerApp.includes('/api/support/seen'), 'opening a conversation marks it seen');
+});

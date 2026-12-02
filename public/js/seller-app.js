@@ -824,15 +824,66 @@
   }
 
   // ------------------------------------------------------------- support
+  let openTk = null;
+
   async function loadSupport() {
     try {
-      const { tickets } = await api('/api/support');
-      $('s-body').innerHTML = tickets.map((t) => `
-        <tr><td class="cell-main">${esc(t.subject)}</td>
-        <td>${esc(t.category)}</td><td>${dateShort(t.createdAt)}</td>
-        <td>${statusBadge(t.status === 'open' ? 'open' : 'resolved')}</td></tr>`).join('')
-        || `<tr><td colspan="4">${emptyState('✉', 'No requests yet', 'We usually respond within one business day.')}</td></tr>`;
+      const d = await api('/api/support');
+      const tickets = d.tickets || [];
+      const unread = $('s-unread');
+      if (d.newCount > 0) { unread.style.display = ''; unread.textContent = d.newCount + ' new'; }
+      else unread.style.display = 'none';
+      $('s-body').innerHTML = tickets.map((t) => {
+        const last = (t.messages || [])[t.messages.length - 1];
+        const preview = last ? `${last.by === 'admin' ? 'PakkaBill' : 'You'}: ${last.text.slice(0, 90)}${last.text.length > 90 ? '…' : ''}` : '';
+        return `
+        <div class="tk-item" data-tk="${esc(t.id)}" style="border:1px solid var(--line,#e2e8f0);border-radius:10px;margin-bottom:8px;padding:10px 12px;cursor:pointer;${t.unread ? 'background:#fff7ed;border-color:#fdba74' : ''}">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <b>${t.unread ? '● ' : ''}${esc(t.subject)}</b>
+            <span>${statusBadge(t.status === 'resolved' || t.status === 'closed' ? 'verified' : t.status === 'open' ? 'pending' : 'open')}</span>
+          </div>
+          <div class="muted" style="font-size:13px">${esc(t.category)} · ${dateShort(t.createdAt)}${preview ? ' — ' + esc(preview) : ''}</div>
+          <div class="tk-thread" data-thread="${esc(t.id)}" style="display:none;margin-top:10px"></div>
+        </div>`;
+      }).join('')
+        || emptyState('✉', 'No requests yet', 'We usually respond within one business day.');
+      // wire expansion
+      $('s-body').querySelectorAll('.tk-item').forEach((el) => {
+        el.addEventListener('click', () => toggleThread(el.dataset.tk, tickets));
+      });
+      if (openTk) { const el = $('s-body').querySelector(`[data-tk="${openTk}"]`); if (el) toggleThread(openTk, tickets, true); }
     } catch { /* support list is best-effort */ }
+  }
+
+  function toggleThread(id, tickets, keepOpen) {
+    const t = tickets.find((x) => x.id === id);
+    const host = document.querySelector(`[data-thread="${id}"]`);
+    if (!t || !host) return;
+    if (host.style.display !== 'none' && !keepOpen) { host.style.display = 'none'; openTk = null; return; }
+    openTk = id;
+    host.style.display = '';
+    host.innerHTML = `
+      ${(t.messages || []).map((m) => `
+        <div style="margin:8px 0;padding:8px 10px;border-radius:8px;background:${m.by === 'admin' ? '#dbeafe' : '#f1f5f9'};border:1px solid var(--line,#e2e8f0)">
+          <div style="font-size:12px;color:#64748b"><b>${m.by === 'admin' ? 'PakkaBill support' : 'You'}</b> · ${dateShort(m.at)}</div>
+          <div style="white-space:pre-wrap">${esc(m.text)}</div>
+        </div>`).join('')}
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+        <input data-reply="${esc(t.id)}" placeholder="Write a reply…" style="flex:1">
+        <button class="btn btn-sm" data-send="${esc(t.id)}">Send</button>
+      </div>`;
+    host.querySelector(`[data-send="${id}"]`).addEventListener('click', (e) => {
+      e.stopPropagation();
+      const box = host.querySelector(`[data-reply="${id}"]`);
+      const text = box.value.trim();
+      if (!text) return;
+      api('/api/support', { method: 'POST', body: { id, message: text } })
+        .then(() => { toast('Reply sent', 'ok'); loadSupport(); })
+        .catch((ex) => toast('⚠ ' + ex.message, 'no'));
+    });
+    // opening marks it seen
+    api('/api/support/seen', { method: 'POST', body: { id } }).catch(() => {});
+    if (t.unread) { const badge = $('s-unread'); const n = parseInt(badge.textContent, 10) - 1; badge.style.display = n > 0 ? '' : 'none'; badge.textContent = n + ' new'; }
   }
 
   async function sendSupport() {
@@ -841,7 +892,7 @@
         method: 'POST',
         body: { category: $('s-category').value, subject: $('s-subject').value, message: $('s-message').value },
       });
-      toast('Request sent — we will respond in Support', 'ok');
+      toast('Request sent — PakkaBill will reply right here', 'ok');
       $('s-subject').value = ''; $('s-message').value = '';
       await loadSupport();
     } catch (ex) { toast('⚠ ' + ex.message, 'no'); }
