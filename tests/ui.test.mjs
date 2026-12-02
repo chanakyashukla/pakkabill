@@ -298,3 +298,47 @@ test('verification: website has the Verify a Bill entry points', () => {
   assert.ok(verify.includes('/api/verify/'), 'wired to the public verify API');
   assert.ok(indexHtml.includes('/verify.html'), 'landing links to the verify page');
 });
+
+test('verification: integrity guards the financial core — tamper detected, bookkeeping safe', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '1111' }, role: 'i' });
+  const gen = await (await req('/api/payments', {
+    method: 'POST', role: 'i',
+    body: {
+      docType: 'sales_bill', customer: { name: 'Integrity Check', phone: '+91 90000 00077' },
+      items: [{ desc: 'Annual service contract', qty: 1, rate: 25000 }],
+    },
+  })).json();
+  const doc = await (await req(`/api/document?id=${gen.id}`, { role: 'i' })).json();
+  const before = await (await req('/api/verify/' + doc.verifyId)).json();
+  assert.equal(before.genuine, true, 'fresh record verifies genuine');
+
+  // bookkeeping change (cancellation) must NOT break financial integrity
+  await req('/api/document/cancel', { method: 'POST', role: 'i', body: { id: gen.id, reason: 'integrity test' } });
+  const afterCancel = await (await req('/api/verify/' + doc.verifyId)).json();
+  assert.equal(afterCancel.genuine, true, 'financial core unchanged — still genuine');
+  assert.equal(afterCancel.docStatus, 'cancelled', 'status honestly reported');
+
+  // financial tamper must be detected — direct edit of a money fact on disk,
+  // verified through a fresh server process reading the same data
+  const dbFile = path.join(dataDir, 'db.json');
+  const db = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+  const rec = db.payments.find((x) => x.id === gen.id);
+  rec.total = 999999;
+  fs.writeFileSync(dbFile, JSON.stringify(db));
+  const port2 = 9700 + Math.floor(Math.random() * 200);
+  const proc2 = spawn(process.execPath, ['server.mjs'], {
+    cwd: ROOT,
+    env: { ...process.env, PAKKABILL_DATA_DIR: dataDir, PAKKABILL_PORT: String(port2), PAKKABILL_BASE_URL: `http://localhost:${port2}` },
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('restart timeout')), 5000);
+      proc2.stdout.on('data', (d) => { if (String(d).includes('PAKKABILL_URL')) { clearTimeout(t); resolve(); } });
+      proc2.on('exit', () => reject(new Error('proc2 exited')));
+    });
+    const afterTamper = await (await fetch(`http://localhost:${port2}/api/verify/` + doc.verifyId)).json();
+    assert.equal(afterTamper.genuine, false, 'tampered total is flagged');
+  } finally {
+    proc2.kill();
+  }
+});

@@ -143,7 +143,9 @@
           "qrUrl": "http://localhost:8100/verify/6886b9926a63392ab12b02531c618be7"
         }
       ],
-      "integrity": "79005eae416372c67a60e8fc252d7ac3b9d8a5748a05fdc1f37a6ed02468df36"
+      "integrity": "bb6c36f1d09a37323a36631f79bcb9fb04cf55cb92f93a716e030f633b550c49",
+      "docStatus": "valid",
+      "statusHistory": []
     },
     {
       "id": "P2",
@@ -173,7 +175,12 @@
         "lng": 77.243,
         "pin": "110024",
         "label": "Shop 12, Lajpat Nagar, New Delhi"
-      }
+      },
+      "verifyId": "690228ad3c4f2f7b6c3a79b495834844",
+      "docs": [],
+      "docStatus": "valid",
+      "statusHistory": [],
+      "integrity": "85aa5ecdbd442ecf44f71ccc79b6fc3cffd259c3d38c98c089932fc19d4e82f4"
     },
     {
       "id": "P3",
@@ -222,7 +229,9 @@
           "unicodeLimited": false
         }
       ],
-      "integrity": "8d4b343979cc066a31b1315c8b8cc87796731f45213963f60ae7fe6ea3693a8c"
+      "integrity": "7eb1a3acf5c8cef45cfec301b1e20846379669a3f782b9341ebe06989d527e2b",
+      "docStatus": "valid",
+      "statusHistory": []
     },
     {
       "id": "P4",
@@ -252,7 +261,12 @@
         "lng": 77.243,
         "pin": "110024",
         "label": "Shop 12, Lajpat Nagar, New Delhi"
-      }
+      },
+      "verifyId": "1fa924fd7c1936bd9968be8a93aed915",
+      "docs": [],
+      "docStatus": "valid",
+      "statusHistory": [],
+      "integrity": "f28e7eef0d2e40ac9ef96ec191a67b43d30405be149d42a7305c1551a4debf18"
     },
     {
       "id": "P5",
@@ -297,7 +311,9 @@
           "unicodeLimited": false
         }
       ],
-      "integrity": "e8eb3d6639b1c4c3f169cac374c584e82fd337024fcfd104a8e77078c83f10f1"
+      "integrity": "9d91bb56eb775054059f349700c98cd55032b527b9d17505a432cab35248847b",
+      "docStatus": "valid",
+      "statusHistory": []
     }
   ],
   "expenses": [
@@ -732,17 +748,23 @@
     "1cd54e16b9ba227882a870c2612a22c3": {
       "role": "seller",
       "sellerId": "S1",
-      "userId": "S1"
+      "userId": "S1",
+      "expiresAt": "2026-12-02T22:23:57.583Z",
+      "revoked": false
     },
     "86b6fee08d393bce62971deaf8175bf9": {
       "role": "seller",
       "sellerId": "S1",
-      "userId": "S1"
+      "userId": "S1",
+      "expiresAt": "2026-12-02T22:23:57.583Z",
+      "revoked": false
     },
     "dda8773bf328b95635e9565dc2255174": {
       "role": "seller",
       "sellerId": "S1",
-      "userId": "S1"
+      "userId": "S1",
+      "expiresAt": "2026-12-02T22:23:57.583Z",
+      "revoked": false
     },
     "8644764ff07cbf810e4f2aa841e2143d10c9fa2afc8b3115": {
       "role": "seller",
@@ -838,7 +860,21 @@
       "target": "ADMIN001",
       "result": "ok",
       "detail": ""
+    },
+    {
+      "id": "AU-migrate-mx5zakcw",
+      "ts": "2026-12-02T10:23:57.584Z",
+      "actor": {
+        "type": "system",
+        "id": "-",
+        "name": "migration"
+      },
+      "action": "record.integrity_baselined",
+      "target": "5 record(s)",
+      "result": "ok",
+      "detail": "one-time financial-core integrity baseline (migration v2) — mismatches after this are treated as tampering"
     }
   ],
-  "resetRequests": []
+  "resetRequests": [],
+  "integrityVersion": 2
 }

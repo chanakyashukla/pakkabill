@@ -125,6 +125,31 @@ db.resetRequests = db.resetRequests || [];
   for (const s of Object.values(db.sessions)) {
     if (!s.expiresAt) { s.expiresAt = new Date(Date.now() + 12 * 3600000).toISOString(); s.revoked = false; }
   }
+  // record integrity: ONE-TIME financial-core baseline (migration v2).
+  // After this runs, a mismatching hash is tampering and must stay visible —
+  // the migration never self-heals integrity again.
+  const needsBaseline = (db.integrityVersion || 1) < 2;
+  let baselined = 0;
+  for (const r of [...db.payments, ...(db.quotations || [])]) {
+    if (!r.verifyId) { r.verifyId = makeVerifyId(); changed = true; }
+    r.docs = r.docs || [];
+    r.docStatus = r.docStatus || 'valid';
+    r.statusHistory = r.statusHistory || [];
+    if (needsBaseline || !r.integrity) {
+      r.integrity = integrityHash(r);
+      baselined++; changed = true;
+    }
+  }
+  if (needsBaseline) { db.integrityVersion = 2; changed = true; }
+  if (baselined) {
+    db.audit = db.audit || [];
+    db.audit.push({
+      id: 'AU-migrate-' + Date.now().toString(36), ts: new Date().toISOString(),
+      actor: { type: 'system', id: '-', name: 'migration' },
+      action: 'record.integrity_baselined', target: baselined + ' record(s)', result: 'ok',
+      detail: 'one-time financial-core integrity baseline (migration v2) — mismatches after this are treated as tampering',
+    });
+  }
   if (changed) saveDb();
 })();
 
