@@ -51,10 +51,10 @@
 
   // ------------------------------------------------------------- routing
   const TITLES = {
-    dashboard: 'Dashboard', 'create-bill': 'Create Bill', transactions: 'Transactions',
-    documents: 'Documents', quotations: 'Quotations', customers: 'Customers',
-    products: 'My Services', expenses: 'Business Expenses', analytics: 'Business Analytics',
-    profile: 'Business Profile', locations: 'Locations', security: 'Account & Security', support: 'Support',
+    dashboard: 'nav_dashboard', 'create-bill': 'nav_create', transactions: 'nav_transactions',
+    documents: 'nav_documents', quotations: 'nav_quotations', customers: 'nav_customers',
+    products: 'nav_services', expenses: 'nav_expenses', analytics: 'nav_analytics',
+    profile: 'nav_profile', locations: 'nav_locations', security: 'nav_security', support: 'nav_support',
   };
   function goto(name) {
     if (!TITLES[name]) name = 'dashboard';
@@ -62,7 +62,7 @@
     document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
     $('sec-' + name)?.classList.add('active');
     document.querySelectorAll('.nav-item').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + name));
-    $('page-title').textContent = TITLES[name];
+    $('page-title').textContent = t(TITLES[name]);
     if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     renderSection(name);
@@ -110,13 +110,13 @@
     const allDocs = [...d.payments, ...d.quotations];
     const avg = a.year.count ? a.year.sales / a.year.count : 0;
     $('stat-grid').innerHTML = [
-      ['Earnings — last 7 days', moneyShort(a.week.sales), a.week.count + ' document(s)', false],
-      ['Earnings — this month', moneyShort(a.month.sales), a.month.count + ' document(s)', false],
-      ['Earnings — this financial year', moneyShort(a.year.sales), a.year.count + ' document(s)', false],
-      ['All-time earnings', moneyShort(allDocs.reduce((s, r) => s + receivedOf(r), 0)), 'all documents', true],
-      ['Documents generated', String(allDocs.length), 'bills, receipts & estimates', false],
-      ['Platform fees recorded', moneyShort(a.year.fees), 'service charge — not a tax', true],
-      ['Average transaction', moneyShort(avg), 'per document this year', false],
+      [t('stat_week'), moneyShort(a.week.sales), a.week.count + ' document(s)', false],
+      [t('stat_month'), moneyShort(a.month.sales), a.month.count + ' document(s)', false],
+      [t('stat_year'), moneyShort(a.year.sales), a.year.count + ' document(s)', false],
+      [t('stat_alltime'), moneyShort(allDocs.reduce((s, r) => s + receivedOf(r), 0)), 'all documents', true],
+      [t('stat_docs'), String(allDocs.length), 'bills, receipts & estimates', false],
+      [t('stat_fees'), moneyShort(a.year.fees), 'service charge — not a tax', true],
+      [t('stat_avg'), moneyShort(avg), 'per document this year', false],
     ].map(([lbl, num, hint, accent]) => `
       <div class="stat-card ${accent ? 'accent' : ''}">
         <div class="lbl">${lbl}</div><div class="num">${num}</div><div class="hint">${hint}</div>
@@ -241,7 +241,7 @@
       $('advance').placeholder = 'e.g. 7';
       $('advance-hint').textContent = 'Estimates are created before payment — no platform fee, no PAID stamp.';
     } else {
-      wrapLabel.textContent = 'Amount actually received (₹) *';
+      wrapLabel.textContent = t('received');
       $('advance').placeholder = 'e.g. 15000';
       $('advance-hint').textContent = 'The document covers the amount actually received. The balance can be billed later.';
     }
@@ -816,6 +816,12 @@
   $('s-send').addEventListener('click', sendSupport);
 
   // ------------------------------------------------------------- boot
+  PBI18N.apply();
+  $('lang-slot').innerHTML = PBI18N.selectorHtml('lang-select');
+  $('lang-select').addEventListener('change', (e) => {
+    PBI18N.setLang(e.target.value);
+    renderSection(state.section); // re-render dynamic labels in the new language
+  });
   $('e-date').value = new Date().toISOString().slice(0, 10);
   $('doc-type-hint').textContent = DOC_HINTS.sales_bill;
   const btPicker = window.PB_TYPES_FILL ? window.PB_TYPES_FILL($('bt-cat'), $('bt-sub'), $('bt-leaf')) : null;

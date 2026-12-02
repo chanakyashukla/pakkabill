@@ -16,21 +16,21 @@
       <div><div class="t">PakkaBill</div><div class="s">Har Payment Ka Pakka Bill.</div></div>
     </div>
     <nav class="side-nav" id="side-nav" aria-label="Seller navigation">
-      <a class="nav-item active" href="#dashboard"><span class="ic">▦</span>Dashboard</a>
-      <a class="nav-item" href="#create-bill"><span class="ic">₨</span>Create Bill</a>
-      <a class="nav-item" href="#transactions"><span class="ic">⇄</span>Transactions</a>
-      <a class="nav-item" href="#documents"><span class="ic">▤</span>Documents</a>
-      <a class="nav-item" href="#quotations"><span class="ic">✎</span>Quotations</a>
+      <a class="nav-item active" href="#dashboard"><span class="ic">▦</span><span data-i18n="nav_dashboard">Dashboard</span></a>
+      <a class="nav-item" href="#create-bill"><span class="ic">₨</span><span data-i18n="nav_create">Create Bill</span></a>
+      <a class="nav-item" href="#transactions"><span class="ic">⇄</span><span data-i18n="nav_transactions">Transactions</span></a>
+      <a class="nav-item" href="#documents"><span class="ic">▤</span><span data-i18n="nav_documents">Documents</span></a>
+      <a class="nav-item" href="#quotations"><span class="ic">✎</span><span data-i18n="nav_quotations">Quotations</span></a>
       <div class="side-group">Business</div>
-      <a class="nav-item" href="#customers"><span class="ic">☺</span>Customers</a>
-      <a class="nav-item" href="#products"><span class="ic">☰</span>My Services</a>
-      <a class="nav-item" href="#expenses"><span class="ic">₹</span>Business Expenses</a>
-      <a class="nav-item" href="#analytics"><span class="ic">◔</span>Business Analytics</a>
+      <a class="nav-item" href="#customers"><span class="ic">☺</span><span data-i18n="nav_customers">Customers</span></a>
+      <a class="nav-item" href="#products"><span class="ic">☰</span><span data-i18n="nav_services">My Services</span></a>
+      <a class="nav-item" href="#expenses"><span class="ic">₹</span><span data-i18n="nav_expenses">Business Expenses</span></a>
+      <a class="nav-item" href="#analytics"><span class="ic">◔</span><span data-i18n="nav_analytics">Business Analytics</span></a>
       <div class="side-group">Account</div>
-      <a class="nav-item" href="#profile"><span class="ic">▣</span>Business Profile</a>
-      <a class="nav-item" href="#locations"><span class="ic">◉</span>Locations</a>
-      <a class="nav-item" href="#security"><span class="ic">⛨</span>Account &amp; Security</a>
-      <a class="nav-item" href="#support"><span class="ic">✉</span>Support</a>
+      <a class="nav-item" href="#profile"><span class="ic">▣</span><span data-i18n="nav_profile">Business Profile</span></a>
+      <a class="nav-item" href="#locations"><span class="ic">◉</span><span data-i18n="nav_locations">Locations</span></a>
+      <a class="nav-item" href="#security"><span class="ic">⛨</span><span data-i18n="nav_security">Account &amp; Security</span></a>
+      <a class="nav-item" href="#support"><span class="ic">✉</span><span data-i18n="nav_support">Support</span></a>
     </nav>
     <div class="side-foot">PakkaBill — documentation platform.<br>Seller documents are generated here.</div>
   </aside>
@@ -38,11 +38,12 @@
   <!-- ------------------------------------------------------- main -->
   <div class="app-main">
     <header class="topbar2">
-      <h1 id="page-title" style="font-size:var(--fs-lg)">Dashboard</h1>
+      <h1 id="page-title" style="font-size:var(--fs-lg)" data-i18n="nav_dashboard">Dashboard</h1>
       <div class="who">
         <span class="seller-name" id="who-name"></span>
         <span id="who-status" class="badge neutral"></span>
-        <button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+        <span id="lang-slot" title="Language / भाषा"></span>
+        <button class="btn btn-ghost btn-sm" id="logout-btn" data-i18n="logout">Logout</button>
       </div>
     </header>
 
@@ -51,8 +52,8 @@
       <!-- ============================================ DASHBOARD -->
       <section class="section active" id="sec-dashboard" aria-label="Dashboard">
         <div class="section-head">
-          <div><h1>Business overview</h1>
-            <div class="sub">How your business is doing — based on records in PakkaBill.</div></div>
+          <div><h1 data-i18n="dash_title">Business overview</h1>
+            <div class="sub" data-i18n="dash_sub">How your business is doing — based on records in PakkaBill.</div></div>
           <div class="actions">
             <button class="btn btn-primary" data-goto="create-bill">＋ Create Bill</button>
             <button class="btn btn-ghost" data-goto="quotations">New estimate</button>
@@ -63,15 +64,15 @@
 
         <div class="s-grid-2" style="margin-top:18px">
           <div class="s-card">
-            <h2>Recent transactions</h2>
+            <h2 data-i18n="recent_tx">Recent transactions</h2>
             <div class="card-sub">Your latest recorded payments.</div>
             <div class="table-scroll"><table class="s-table">
-              <thead><tr><th>Document</th><th>Customer</th><th class="num">Amount</th><th>Status</th></tr></thead>
+              <thead><tr><th>Document</th><th>Customer</th><th class="num" data-i18n="amount">Amount</th><th>Status</th></tr></thead>
               <tbody id="recent-tx"></tbody>
             </table></div>
           </div>
           <div class="s-card">
-            <h2>Estimated operating surplus</h2>
+            <h2 data-i18n="surplus">Estimated operating surplus</h2>
             <div class="card-sub">An estimate based on information recorded in PakkaBill — not verified accounting profit.</div>
             <dl class="kv" id="profit-mini"></dl>
             <div style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-goto="analytics">Open full analysis →</button></div>
@@ -82,7 +83,7 @@
       <!-- ============================================ CREATE BILL -->
       <section class="section" id="sec-create-bill" aria-label="Create Bill">
         <div class="section-head">
-          <div><h1>Create Bill</h1>
+          <div><h1 data-i18n="cb_title">Create Bill</h1>
             <div class="sub">Documents are generated only after the payment is received (paid-only rule).</div></div>
         </div>
         <div class="alert no" id="bill-notice" style="display:none">
@@ -92,10 +93,10 @@
         <div class="alert info">PakkaBill's platform fee is the platform's service charge — it is <b>not GST or any government tax</b>, is borne by the seller, and is kept in your fee ledger.</div>
 
         <div class="s-card">
-          <h2>1 · Document &amp; payment</h2>
+          <h2 data-i18n="doc_type">1 · Document &amp; payment</h2>
           <div class="form-grid">
             <div class="field">
-              <label for="doc-type">Document type</label>
+              <label for="doc-type" data-i18n="doc_type">Document type</label>
               <select id="doc-type">
                 <option value="sales_bill">Service Bill — completed service (paid)</option>
                 <option value="payment_receipt">Payment Receipt — compact confirmation (paid)</option>
@@ -106,11 +107,11 @@
               <div class="hint" id="doc-type-hint"></div>
             </div>
             <div class="field">
-              <label for="pay-mode">Payment method</label>
+              <label for="pay-mode" data-i18n="pay_method">Payment method</label>
               <select id="pay-mode"><option>UPI</option><option>Cash</option><option>Card</option><option>Bank Transfer</option></select>
             </div>
             <div class="field">
-              <label for="pay-basis">Payment confirmation</label>
+              <label for="pay-basis" data-i18n="pay_confirm">Payment confirmation</label>
               <select id="pay-basis">
                 <option value="seller_confirmed">Recorded and confirmed by me (seller)</option>
                 <option value="gateway_verified">Verified via payment gateway reference</option>
@@ -118,51 +119,51 @@
               <div class="hint">Be accurate — documents state which one applies.</div>
             </div>
             <div class="field">
-              <label for="pay-ref">Transaction reference (optional)</label>
+              <label for="pay-ref" data-i18n="pay_ref">Transaction reference (optional)</label>
               <input id="pay-ref" placeholder="e.g. UPI/4172938471">
             </div>
           </div>
         </div>
 
         <div class="s-card">
-          <h2>2 · Customer</h2>
+          <h2 data-i18n="customer_sec">2 · Customer</h2>
           <div class="card-sub">Only name and phone are required — the rest is optional.</div>
           <div class="form-grid">
-            <div class="field"><label for="c-name">Customer name *</label><input id="c-name" required></div>
-            <div class="field"><label for="c-phone">Phone *</label><input id="c-phone" placeholder="+91 ..." required></div>
-            <div class="field"><label for="c-email">Email (optional)</label><input id="c-email" type="email"></div>
-            <div class="field"><label for="c-address">Address (optional)</label><input id="c-address"></div>
+            <div class="field"><label for="c-name" data-i18n="c_name">Customer name *</label><input id="c-name" required></div>
+            <div class="field"><label for="c-phone" data-i18n="c_phone">Phone *</label><input id="c-phone" placeholder="+91 ..." required></div>
+            <div class="field"><label for="c-email" data-i18n="c_email">Email (optional)</label><input id="c-email" type="email"></div>
+            <div class="field"><label for="c-address" data-i18n="c_addr">Address (optional)</label><input id="c-address"></div>
           </div>
         </div>
 
         <div class="s-card">
-          <h2>3 · Services provided</h2>
+          <h2 data-i18n="services_sec">3 · Services provided</h2>
           <div class="table-scroll"><table class="s-table" id="items-table">
-            <thead><tr><th style="width:48%">Description of service</th><th class="num" style="width:11%">Qty</th>
-              <th class="num" style="width:16%">Unit price (₹)</th>
-              <th class="num" style="width:17%">Amount</th><th style="width:8%"></th></tr></thead>
+            <thead><tr><th style="width:48%" data-i18n="desc">Description of service</th><th class="num" style="width:11%" data-i18n="qty">Qty</th>
+              <th class="num" style="width:16%" data-i18n="unit_price">Unit price (₹)</th>
+              <th class="num" style="width:17%" data-i18n="amount">Amount</th><th style="width:8%"></th></tr></thead>
             <tbody id="items-body"></tbody>
           </table></div>
           <datalist id="catalog-list"></datalist>
           <div class="form-actions">
-            <button class="btn btn-ghost btn-sm" id="add-item">＋ Add service line</button>
+            <button class="btn btn-ghost btn-sm" id="add-item" data-i18n="add_line">＋ Add service line</button>
             <label style="display:flex;gap:8px;align-items:center;font-size:var(--fs-sm);font-weight:500">
-              <input type="checkbox" id="save-new-items" style="width:18px;min-height:18px" aria-label="Save new services to My Services">
-              Save new services to My Services
+              <input type="checkbox" id="save-new-items" style="width:18px;min-height:18px" aria-label="<span data-i18n="save_new">Save new services to My Services</span>">
+              <span data-i18n="save_new">Save new services to My Services</span>
             </label>
           </div>
           <div class="s-grid-2" style="margin-top:18px">
             <div>
               <div class="form-grid" id="amount-fields">
-                <div class="field"><label for="view-subtotal">Original subtotal</label><input id="view-subtotal" readonly tabindex="-1"></div>
-                <div class="field"><label for="disc-amount">Discount (₹)</label>
+                <div class="field"><label for="view-subtotal" data-i18n="subtotal">Original subtotal</label><input id="view-subtotal" readonly tabindex="-1"></div>
+                <div class="field"><label for="disc-amount" data-i18n="disc_amt">Discount (₹)</label>
                   <input id="disc-amount" inputmode="decimal" placeholder="0.00" aria-describedby="disc-hint">
                   <div class="hint" id="disc-hint">Type an amount or a percentage — the other updates automatically.</div></div>
-                <div class="field"><label for="disc-pct">Discount (%)</label>
+                <div class="field"><label for="disc-pct" data-i18n="disc_pct">Discount (%)</label>
                   <input id="disc-pct" inputmode="decimal" placeholder="0"></div>
-                <div class="field" id="wrap-total"><label for="view-total">Transaction total</label><input id="view-total" readonly tabindex="-1"></div>
+                <div class="field" id="wrap-total"><label for="view-total" data-i18n="total">Transaction total</label><input id="view-total" readonly tabindex="-1"></div>
                 <div class="field" id="wrap-advance" style="display:none">
-                  <label for="advance">Amount actually received (₹) *</label>
+                  <label for="advance" data-i18n="received">Amount actually received (₹) *</label>
                   <input id="advance" inputmode="decimal" placeholder="e.g. 15000">
                   <div class="hint" id="advance-hint"></div>
                 </div>
@@ -175,23 +176,23 @@
         </div>
 
         <div class="s-card">
-          <h2>4 · Sale / service location</h2>
+          <h2 data-i18n="loc_area">4 · Sale / service location</h2>
           <div class="card-sub">Where the sale or service happened — this can differ from your registered business address.</div>
           <div class="form-grid">
             <div class="field" style="justify-content:flex-end">
-              <button class="btn btn-ghost" id="gps-btn">📍 Fetch GPS location</button>
+              <button class="btn btn-ghost" id="gps-btn" data-i18n="loc_fetch">📍 Fetch GPS location</button>
             </div>
-            <div class="field"><label for="loc-label">Locality / area</label><input id="loc-label" placeholder="e.g. Lajpat Nagar, New Delhi"></div>
-            <div class="field"><label for="loc-pin">PIN code</label><input id="loc-pin" inputmode="numeric" maxlength="6" placeholder="e.g. 110024"></div>
+            <div class="field"><label for="loc-label" data-i18n="loc_area">Locality / area</label><input id="loc-label" placeholder="e.g. Lajpat Nagar, New Delhi"></div>
+            <div class="field"><label for="loc-pin" data-i18n="loc_pin">PIN code</label><input id="loc-pin" inputmode="numeric" maxlength="6" placeholder="e.g. 110024"></div>
           </div>
         </div>
 
         <div class="s-card">
-          <h2>5 · Confirm</h2>
+          <h2 data-i18n="confirm_sec">5 · Confirm</h2>
           <div class="alert no" id="form-error" style="display:none"></div>
           <div class="form-actions">
-            <button class="btn btn-primary btn-lg" id="generate-btn">Payment received → Generate document</button>
-            <button class="btn btn-ghost btn-lg" id="reset-btn">Clear form</button>
+            <button class="btn btn-primary btn-lg" id="generate-btn" data-i18n="generate">Payment received → Generate document</button>
+            <button class="btn btn-ghost btn-lg" id="reset-btn" data-i18n="clear_form">Clear form</button>
           </div>
         </div>
       </section>
@@ -213,7 +214,7 @@
           </div>
           <div class="table-scroll"><table class="s-table">
             <thead><tr><th>Document</th><th>Date</th><th>Type</th><th>Customer</th>
-              <th class="num">Amount</th><th class="num">Fee (ledger)</th><th>Payment</th></tr></thead>
+              <th class="num" data-i18n="amount">Amount</th><th class="num">Fee (ledger)</th><th>Payment</th></tr></thead>
             <tbody id="tx-body"></tbody>
           </table></div>
         </div>
@@ -227,7 +228,7 @@
         </div>
         <div class="s-card">
           <div class="table-scroll"><table class="s-table">
-            <thead><tr><th>Document</th><th>Date</th><th>Type</th><th>Customer</th><th class="num">Amount</th>
+            <thead><tr><th>Document</th><th>Date</th><th>Type</th><th>Customer</th><th class="num" data-i18n="amount">Amount</th>
               <th>Status</th><th>Version</th><th class="actions-cell">Actions</th></tr></thead>
             <tbody id="docs-body"></tbody>
           </table></div>
@@ -243,10 +244,10 @@
         <div class="s-card">
           <h2>New estimate</h2>
           <div class="form-grid">
-            <div class="field"><label for="q-name">Customer name *</label><input id="q-name"></div>
+            <div class="field"><label for="q-name" data-i18n="c_name">Customer name *</label><input id="q-name"></div>
             <div class="field"><label for="q-phone">Customer phone *</label><input id="q-phone"></div>
             <div class="field"><label for="q-desc">Item / service *</label><input id="q-desc"></div>
-            <div class="field"><label for="q-qty">Qty</label><input id="q-qty" value="1" inputmode="decimal"></div>
+            <div class="field"><label for="q-qty" data-i18n="qty">Qty</label><input id="q-qty" value="1" inputmode="decimal"></div>
             <div class="field"><label for="q-rate">Rate (₹)</label><input id="q-rate" inputmode="decimal"></div>
             <div class="field"><label for="q-validity">Validity (days)</label><input id="q-validity" value="7" inputmode="numeric"></div>
             <div class="field"><label for="q-note">Note (optional)</label><input id="q-note" placeholder="e.g. Includes two site visits"></div>
@@ -354,7 +355,7 @@
         <div class="s-card">
           <h2>Recorded expenses</h2>
           <div class="table-scroll"><table class="s-table">
-            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Reference</th><th class="num" data-i18n="amount">Amount</th></tr></thead>
             <tbody id="exp-body"></tbody>
           </table></div>
         </div>
@@ -520,6 +521,7 @@
 </div>
 
 <script src="/js/api.js"></script>
+<script src="/js/i18n.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/catalog-data.js"></script>
 <script src="/js/tour.js"></script>

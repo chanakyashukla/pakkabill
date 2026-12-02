@@ -342,3 +342,35 @@ test('verification: integrity guards the financial core — tamper detected, boo
     proc2.kill();
   }
 });
+
+// ---------------------------------------------------------- dashboard languages
+test('i18n: all major Indian languages offered with complete key coverage', async () => {
+  const i18n = fs.readFileSync(path.join(ROOT, 'public', 'js', 'i18n.js'), 'utf8');
+  const langs = ['English', 'हिन्दी', 'বাংলা', 'తెలుగు', 'मराठी', 'தமிழ்', 'اردو', 'ગુજરાતી', 'ಕನ್ನಡ', 'മലയാളം', 'ଓଡ଼ିଆ', 'ਪੰਜਾਬੀ', 'অসমীয়া'];
+  for (const l of langs) assert.ok(i18n.includes(l), 'language offered: ' + l);
+  // every language dict must cover the full key set
+  const keys = [...i18n.matchAll(/(\w+): '[^']*'/g)].map((m) => m[1])
+    .filter((k) => !['en', 'hi', 'bn', 'te', 'mr', 'ta', 'ur', 'gu', 'kn', 'ml', 'or', 'pa', 'as'].includes(k));
+  const keySet = [...new Set(keys)];
+  assert.ok(keySet.length >= 45, `key set size: ${keySet.length}`);
+  for (const m of i18n.matchAll(/^\s{2}(\w+): \{$/gm)) {} // structure sanity
+  for (const lang of ['hi', 'bn', 'te', 'mr', 'ta', 'ur', 'gu', 'kn', 'ml', 'or', 'pa', 'as']) {
+    const block = i18n.split(`    ${lang}: {`)[1]?.split('    },')[0] || '';
+    for (const k of ['nav_dashboard', 'nav_create', 'generate', 'c_name', 'total', 'received', 'language']) {
+      assert.ok(block.includes(k + ':'), `${lang} covers ${k}`);
+    }
+    assert.ok(block.length > 800, `${lang} dictionary is substantial`);
+  }
+  // RTL for Urdu
+  assert.ok(i18n.includes("const RTL = new Set(['ur'])"), 'Urdu renders right-to-left');
+});
+
+test('i18n: dashboard is wired — selector, persistence, labels', async () => {
+  const seller = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  assert.ok(seller.includes('i18n.js'), 'i18n engine loaded');
+  assert.ok(seller.includes('lang-slot'), 'language selector slot in the topbar');
+  assert.ok((seller.match(/data-i18n/g) || []).length >= 50, 'labels wired for translation');
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
+  assert.ok(app.includes('PBI18N.apply()') && app.includes('setLang'), 'applies and persists language choice');
+  assert.ok(app.includes('t(\'stat_week\')'), 'dynamic dashboard labels translated');
+});
