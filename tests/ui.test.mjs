@@ -43,7 +43,7 @@ test('shell: responsive app layout with 1200px content, not a fixed container', 
 
 test('shell: sectioned pages instead of one long page', () => {
   const sections = (html.match(/class="section[^"]*" id="sec-/g) || []).length;
-  assert.equal(sections, 13, '13 dedicated sections');
+  assert.equal(sections, 14, '14 dedicated sections (13 modules + customer profile)');
   assert.ok(appJs.includes('renderSection'), 'section dispatcher present');
 });
 
@@ -167,7 +167,7 @@ async function req(p, { method = 'GET', body, role } = {}) {
 
 test.before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pakkabill-ui-'));
-  const port = 9600 + Math.floor(Math.random() * 300);
+  const port = 9600 + Math.floor(Math.random() * 50);
   proc = spawn(process.execPath, ['server.mjs'], {
     cwd: ROOT,
     env: { ...process.env, PAKKABILL_DATA_DIR: dataDir, PAKKABILL_PORT: String(port), PAKKABILL_BASE_URL: `http://localhost:${port}` },
@@ -373,4 +373,51 @@ test('i18n: dashboard is wired — selector, persistence, labels', async () => {
   const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
   assert.ok(app.includes('PBI18N.apply()') && app.includes('setLang'), 'applies and persists language choice');
   assert.ok(app.includes('t(\'stat_week\')'), 'dynamic dashboard labels translated');
+});
+
+// ---------------------------------------------------------- customer profile
+test('customer profile: weekly/monthly/yearly totals, records and downloadable bills', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'cp' });
+  // create two bills for one customer across time
+  for (const [name, phone, amount, date] of [
+    ['Repeat Customer', '+91 90000 00055', 1200, '2026-11-01'],
+    ['Repeat Customer', '+91 90000 00055', 800, '2026-11-20'],
+  ]) {
+    await req('/api/payments', {
+      method: 'POST', role: 'cp',
+      body: {
+        docType: 'sales_bill', customer: { name, phone },
+        items: [{ desc: 'Monthly service visit', qty: 1, rate: amount }],
+      },
+    });
+  }
+  const prof = await (await req('/api/customers/profile?name=Repeat%20Customer&phone=%2B91%2090000%2000055', { role: 'cp' })).json();
+  assert.equal(prof.name, 'Repeat Customer');
+  assert.equal(prof.totals.docs, 2, 'both bills listed');
+  assert.equal(prof.totals.allTime, 2000, 'total reconciles with records');
+  assert.ok(prof.monthly.length >= 1, 'month-wise breakdown present');
+  assert.equal(prof.monthly.reduce((s, m) => s + m.amount, 0), 2000, 'monthly figures reconcile');
+  assert.ok(prof.services.some((x) => x.desc === 'Monthly service visit'), 'services history');
+  // every transaction has a downloadable bill identity
+  for (const x of prof.transactions) {
+    assert.ok(x.docNo && x.id && x.date, 'record complete');
+    assert.equal(x.status, 'valid');
+    const pdf = await req(`/api/document/pdf?id=${x.id}&download=1`, { role: 'cp' });
+    assert.equal(pdf.status, 200, 'old bill downloadable');
+    assert.equal((await pdf.arrayBuffer()).byteLength > 1000, true);
+  }
+  // isolation: another provider cannot see this customer's profile
+  await req('/api/login', { method: 'POST', body: { userId: 'PB002', pin: '2222' }, role: 'cp2' });
+  const cross = await req('/api/customers/profile?name=Repeat%20Customer&phone=%2B91%2090000%2000055', { role: 'cp2' });
+  assert.equal(cross.status, 404, "other provider's customers stay invisible");
+});
+
+test('customer profile: UI exposes clickable customer names and the profile view', () => {
+  const seller = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  assert.ok(seller.includes('id="sec-customer"'), 'profile section exists');
+  assert.ok(seller.includes('cp-monthly') && seller.includes('cp-tx'), 'monthly + bill tables');
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
+  assert.ok(app.includes('data-cust'), 'customer names are clickable');
+  assert.ok(app.includes('/api/customers/profile'), 'profile data wired');
+  assert.ok(app.includes('download=1'), 'old bills downloadable from the profile');
 });

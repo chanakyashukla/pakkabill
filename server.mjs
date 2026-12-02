@@ -582,6 +582,53 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { tickets: mine });
     }
 
+    // ------------------------------------------------ customer profile (v0.7.2)
+    if (route === '/api/customers/profile') {
+      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      const name = String(url.searchParams.get('name') || '');
+      const phone = String(url.searchParams.get('phone') || '');
+      const norm = (v) => String(v || '').replace(/\D/g, '').slice(-10);
+      const mine = [...db.payments, ...db.quotations].filter((r) =>
+        r.sellerId === who.seller.id && r.customer &&
+        (r.customer.name === name && (norm(r.customer.phone) === norm(phone) || !phone || r.customer.phone === phone)));
+      if (!mine.length) return json(res, 404, { error: 'Customer not found' });
+      const now = new Date();
+      const weekAgo = new Date(now.getTime() - 7 * 864e5);
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const paid = (r) => (Number(r.advanceReceived) > 0 ? Number(r.advanceReceived) : Number(r.total) || 0);
+      const isQuote = (r) => (r.id || '').startsWith('Q');
+      const txs = mine.filter((r) => !isQuote(r)).sort((a, b) => String(b.paidAt || b.createdAt).localeCompare(String(a.paidAt || a.createdAt)));
+      const sum = (arr) => Math.round(arr.reduce((x, r) => x + paid(r), 0) * 100) / 100;
+      const monthly = {};
+      for (const r of txs) {
+        const key = String(r.paidAt || r.createdAt || '').slice(0, 7);
+        if (!monthly[key]) monthly[key] = { month: key, count: 0, amount: 0 };
+        monthly[key].count++; monthly[key].amount = Math.round((monthly[key].amount + paid(r)) * 100) / 100;
+      }
+      const services = {};
+      for (const r of mine) for (const i of r.items || []) services[i.desc] = (services[i.desc] || 0) + 1;
+      return json(res, 200, {
+        name, phone: (mine[0].customer || {}).phone || phone,
+        email: (mine[0].customer || {}).email || '', address: (mine[0].customer || {}).address || '',
+        totals: {
+          allTime: sum(txs), docs: txs.length,
+          week: sum(txs.filter((r) => new Date(r.paidAt || r.createdAt) >= weekAgo)),
+          month: sum(txs.filter((r) => new Date(r.paidAt || r.createdAt) >= monthStart)),
+          year: sum(txs.filter((r) => new Date(r.paidAt || r.createdAt).getFullYear() === now.getFullYear())),
+          avg: txs.length ? Math.round((sum(txs) / txs.length) * 100) / 100 : 0,
+          estimates: mine.filter((r) => isQuote(r)).length,
+        },
+        monthly: Object.values(monthly).sort((a, b) => b.month.localeCompare(a.month)),
+        services: Object.entries(services).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([desc, n]) => ({ desc, n })),
+        transactions: txs.map((r) => ({
+          id: r.id, docNo: r.docNo, date: String(r.paidAt || r.createdAt || '').slice(0, 10),
+          type: r.docType || 'bill', amount: paid(r), total: r.total,
+          status: statusOf(r), verifyId: r.verifyId || '',
+          paymentMode: r.paymentMode || '—',
+        })),
+      });
+    }
+
     // ------------------------------------------------ seller onboarding (v0.3.1)
     if (route === '/api/signup' && req.method === 'POST') {
       const b = await readBody(req);

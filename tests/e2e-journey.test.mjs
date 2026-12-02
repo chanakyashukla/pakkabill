@@ -34,7 +34,7 @@ async function login(role, userId, pin) {
 
 test.before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pakkabill-e2e-'));
-  const port = 9800 + Math.floor(Math.random() * 150);
+  const port = 9800 + Math.floor(Math.random() * 50);
   proc = spawn(process.execPath, ['server.mjs'], {
     cwd: ROOT,
     env: { ...process.env, PAKKABILL_DATA_DIR: dataDir, PAKKABILL_PORT: String(port), PAKKABILL_BASE_URL: `http://localhost:${port}`, PUBLIC_APP_URL: 'https://pakkabill.example.in' },

@@ -277,6 +277,40 @@
         </div>
       </section>
 
+      <!-- ============================================ CUSTOMER PROFILE -->
+      <section class="section" id="sec-customer" aria-label="Customer profile">
+        <div class="section-head">
+          <div><h1 id="cp-name">Customer</h1>
+            <div class="sub" id="cp-sub"></div></div>
+          <div class="actions"><button class="btn btn-ghost" id="cp-back">← Back to customers</button></div>
+        </div>
+        <div class="s-grid" id="cp-stats"></div>
+        <div class="s-grid-2" style="margin-top:18px">
+          <div class="s-card">
+            <h2>Month-wise record</h2>
+            <div class="table-scroll"><table class="s-table">
+              <thead><tr><th>Month</th><th class="num">Transactions</th><th class="num">Amount</th><th></th></tr></thead>
+              <tbody id="cp-monthly"></tbody>
+            </table></div>
+          </div>
+          <div class="s-card">
+            <h2>Services used</h2>
+            <div class="table-scroll"><table class="s-table">
+              <thead><tr><th>Service</th><th class="num">Times</th></tr></thead>
+              <tbody id="cp-services"></tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="s-card" style="margin-top:18px">
+          <h2>All transactions &amp; bills</h2>
+          <div class="card-sub">Every recorded payment — old bills can be viewed, downloaded or verified any time.</div>
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Document</th><th>Date</th><th>Type</th><th>Payment</th><th class="num">Amount</th><th>Status</th><th class="actions-cell">Bill</th></tr></thead>
+            <tbody id="cp-tx"></tbody>
+          </table></div>
+        </div>
+      </section>
+
       <!-- ============================================ PRODUCTS -->
       <section class="section" id="sec-products" aria-label="My Services">
         <div class="section-head">

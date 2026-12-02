@@ -808,10 +808,63 @@
       "createdAt": "2026-12-02T10:26:12.831Z",
       "expiresAt": "2026-12-02T22:26:12.831Z",
       "revoked": false
+    },
+    "b71ff3acaf43fb72838644b05b131f009adf62200611a32b": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T10:41:52.425Z",
+      "expiresAt": "2026-12-02T22:41:52.425Z",
+      "revoked": false
     }
   },
-  "seq": 6,
-  "quotations": [],
+  "seq": 7,
+  "quotations": [
+    {
+      "id": "Q7",
+      "docNo": "PQ-2026-0007",
+      "sellerId": "S1",
+      "customer": {
+        "name": "Rajat",
+        "phone": "9876543212",
+        "email": "",
+        "address": ""
+      },
+      "items": [
+        {
+          "desc": "mobile screen gourd",
+          "qty": 1,
+          "rate": 1000
+        }
+      ],
+      "total": 1000,
+      "fee": 0,
+      "feePct": 0,
+      "validityDays": 7,
+      "note": "",
+      "createdAt": "2026-12-02T10:44:06.772Z",
+      "location": {
+        "lat": 28.5665,
+        "lng": 77.243,
+        "pin": "110024",
+        "label": "Shop 12, Lajpat Nagar, New Delhi"
+      },
+      "verifyId": "5054c2240c96e251a311373944d65716",
+      "docs": [
+        {
+          "v": 1,
+          "file": "PakkaBill-PQ-2026-0007-v1.pdf",
+          "sha256": "40c78fc16cd44d5a8784b99e7073cbda6a3762e7069c67a906fec6df113007fb",
+          "generatedAt": "2026-12-02T10:44:16.388Z",
+          "engine": "DT-01-R",
+          "docType": "sales_bill",
+          "qrUrl": "http://localhost:8100/verify/5054c2240c96e251a311373944d65716"
+        }
+      ],
+      "integrity": "d2679c48c8a6bd72caffe7dfef1002a273948fc9ac432cb2674f0be9e15b357c"
+    }
+  ],
   "tickets": [],
   "audit": [
     {
@@ -968,6 +1021,19 @@
       "action": "login.failed",
       "target": "SELL001",
       "result": "denied",
+      "detail": ""
+    },
+    {
+      "id": "AU13-mx5zxlpl",
+      "ts": "2026-12-02T10:41:52.425Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "login.ok",
+      "target": "PB001",
+      "result": "ok",
       "detail": ""
     }
   ],

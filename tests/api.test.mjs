@@ -29,7 +29,7 @@ async function req(pathname, { method = 'GET', body, role } = {}) {
 
 test.before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pakkabill-test-'));
-  const port = 8100 + Math.floor(Math.random() * 800);
+  const port = 8100 + Math.floor(Math.random() * 50);
   proc = spawn(process.execPath, ['server.mjs'], {
     cwd: ROOT,
     env: { ...process.env, PAKKABILL_DATA_DIR: dataDir, PAKKABILL_PORT: String(port), PAKKABILL_BASE_URL: `http://localhost:${port}` },

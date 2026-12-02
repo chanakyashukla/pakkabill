@@ -40,7 +40,7 @@ const SIGNUP = {
 
 test.before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pakkabill-signup-'));
-  const port = 9900 + Math.floor(Math.random() * 90);
+  const port = 9900 + Math.floor(Math.random() * 50);
   proc = spawn(process.execPath, ['server.mjs'], {
     cwd: ROOT,
     env: { ...process.env, PAKKABILL_DATA_DIR: dataDir, PAKKABILL_PORT: String(port), PAKKABILL_BASE_URL: `http://localhost:${port}` },

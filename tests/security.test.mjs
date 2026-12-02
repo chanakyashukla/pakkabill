@@ -32,7 +32,7 @@ async function login(role, userId, pin) {
 
 test.before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pakkabill-sec-'));
-  const port = 9400 + Math.floor(Math.random() * 400);
+  const port = 9400 + Math.floor(Math.random() * 50);
   proc = spawn(process.execPath, ['server.mjs'], {
     cwd: ROOT,
     env: {

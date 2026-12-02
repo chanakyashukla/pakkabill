@@ -53,7 +53,7 @@
   const TITLES = {
     dashboard: 'nav_dashboard', 'create-bill': 'nav_create', transactions: 'nav_transactions',
     documents: 'nav_documents', quotations: 'nav_quotations', customers: 'nav_customers',
-    products: 'nav_services', expenses: 'nav_expenses', analytics: 'nav_analytics',
+    customer: 'nav_customers', products: 'nav_services', expenses: 'nav_expenses', analytics: 'nav_analytics',
     profile: 'nav_profile', locations: 'nav_locations', security: 'nav_security', support: 'nav_support',
   };
   function goto(name) {
@@ -470,9 +470,64 @@
     }
     const rows = [...map.values()].sort((a, b) => b.total - a.total);
     $('cust-body').innerHTML = rows.map((c) => `
-      <tr><td class="cell-main">${esc(c.name)}</td><td>${esc(c.phone)}</td>
+      <tr><td class="cell-main"><a href="#customer" data-cust="${esc(c.name)}" data-phone="${esc(c.phone)}"><b>${esc(c.name)}</b></a></td><td>${esc(c.phone)}</td>
       <td class="num">${c.count}</td><td class="num">${money(c.total)}</td><td>${dateShort(c.last)}</td></tr>`).join('')
       || `<tr><td colspan="5">${emptyState('☺', 'No customers yet', 'Customers appear from your documents.')}</td></tr>`;
+    $('cust-body').querySelectorAll('[data-cust]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      openCustomer(a.dataset.cust, a.dataset.phone);
+    }));
+  }
+
+  // ------------------------------------------------------------- customer profile
+  async function openCustomer(name, phone) {
+    try {
+      const q = new URLSearchParams({ name, phone });
+      state.customer = await api('/api/customers/profile?' + q.toString());
+      goto('customer');
+    } catch (ex) { toast('⚠ ' + ex.message, 'no'); }
+  }
+
+  function renderCustomerProfile() {
+    const c = state.customer;
+    if (!c) { goto('customers'); return; }
+    $('cp-name').textContent = c.name;
+    $('cp-sub').textContent = [c.phone, c.email, c.address].filter(Boolean).join(' · ');
+    $('cp-stats').innerHTML = [
+      [t('stat_alltime'), money(c.totals.allTime), c.totals.docs + ' document(s)', false],
+      [t('stat_week'), money(c.totals.week), 'last 7 days', false],
+      [t('stat_month'), money(c.totals.month), 'this month', false],
+      [t('stat_year'), money(c.totals.year), 'this year', false],
+      [t('stat_avg'), money(c.totals.avg), 'per transaction', true],
+    ].map(([lbl, num, hint, accent]) => `
+      <div class="stat-card ${accent ? 'accent' : ''}">
+        <div class="lbl">${lbl}</div><div class="num">${num}</div><div class="hint">${hint}</div>
+      </div>`).join('');
+    $('cp-monthly').innerHTML = c.monthly.map((m) => `
+      <tr><td class="cell-main">${esc(m.month)}</td><td class="num">${m.count}</td>
+      <td class="num">${money(m.amount)}</td>
+      <td><div class="bar" style="height:8px;border-radius:999px;background:var(--line);overflow:hidden">
+        <div style="height:100%;width:${Math.min(100, (m.amount / Math.max(...c.monthly.map((x) => x.amount), 1)) * 100)}%;background:var(--navy);border-radius:999px"></div></div></td></tr>`).join('')
+      || '<tr><td colspan="4" class="muted">No transactions yet.</td></tr>';
+    $('cp-services').innerHTML = c.services.map((x) => `
+      <tr><td>${esc(x.desc)}</td><td class="num">${x.n}</td></tr>`).join('')
+      || '<tr><td colspan="2" class="muted">—</td></tr>';
+    $('cp-tx').innerHTML = c.transactions.map((x) => `
+      <tr>
+        <td class="cell-main">${esc(x.docNo)}</td>
+        <td>${esc(x.date)}</td>
+        <td>${esc(docTypeName(x.type))}</td>
+        <td>${esc(x.paymentMode)}</td>
+        <td class="num"><b>${money(x.amount)}</b></td>
+        <td>${statusBadge(x.status === 'valid' ? 'PAID' : x.status)}</td>
+        <td class="actions-cell">
+          <a class="btn btn-ghost btn-sm" href="/bill.html?id=${x.id}" target="_blank">View</a>
+          <a class="btn btn-sm" href="/api/document/pdf?id=${x.id}&download=1">Download</a>
+          <a class="btn btn-ghost btn-sm" href="/verify.html?code=${x.docNo}" target="_blank">Verify</a>
+        </td>
+      </tr>`).join('')
+      || '<tr><td colspan="7" class="muted">No bills yet.</td></tr>';
+    $('cp-back').onclick = () => goto('customers');
   }
 
   function renderProducts() {
@@ -772,6 +827,7 @@
       case 'documents': return renderDocuments();
       case 'quotations': return renderQuotations();
       case 'customers': return renderCustomers();
+      case 'customer': return renderCustomerProfile();
       case 'products': return renderProducts();
       case 'expenses': return renderExpenses();
       case 'analytics': return renderAnalytics();
