@@ -17,7 +17,7 @@
     <button class="btn-amber btn-sm" id="share-btn">Share</button>
     <a class="btn-amber btn-sm" id="dl-pdf" href="#" style="text-decoration:none">Download PDF (DT-01)</a>
     <button class="btn-amber btn-sm" onclick="window.print()">Print</button>
-    <button class="btn-ghost btn-sm" style="color:#fff;border-color:#ffffff55" onclick="history.back()">Back</button>
+    <button class="btn-ghost btn-sm" style="color:#fff;border-color:#ffffff55" onclick="backToWork()">Back</button>
   </div>
 </div>
 
@@ -89,18 +89,16 @@ function openShare(doc) {
     a.href = pdfUrl; a.download = '';
     document.body.appendChild(a); a.click(); a.remove();
   };
+  const isTouch = matchMedia('(pointer: coarse)').matches;
   const backdrop = document.createElement('div');
   backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:90;display:flex;align-items:center;justify-content:center;padding:18px';
   backdrop.innerHTML = `
     <div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3)" role="dialog" aria-label="Share this bill">
       <h3 style="margin:0 0 6px;font-size:18px">Share this bill</h3>
-      <p style="margin:0 0 16px;color:#5c6f65;font-size:13.5px">
-        On a phone, the <b>actual PDF file</b> is sent directly. On a computer, WhatsApp/Telegram
-        cannot receive files from a browser — your message carries a <b>direct PDF link</b>
-        (tapping it opens the bill itself).</p>
-      <button class="btn btn-primary" id="sh-native" style="width:100%;margin-bottom:10px;display:none">📲 Send the PDF directly (WhatsApp, Telegram, Instagram…)</button>
+      <p id="sh-intro" style="margin:0 0 16px;color:#5c6f65;font-size:13.5px"></p>
+      <button class="btn btn-primary" id="sh-native" style="width:100%;margin-bottom:10px;display:none"></button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <button class="btn" id="sh-whatsapp" style="background:#1e8e4e;border-color:#1e8e4e">WhatsApp (link)</button>
+        <button class="btn" id="sh-whatsapp" style="background:#1e8e4e;border-color:#1e8e4e"></button>
         <button class="btn" id="sh-telegram" style="background:#229ed5;border-color:#229ed5">Telegram</button>
         <button class="btn" id="sh-email" style="grid-column:1/-1">Email to one or more addresses</button>
         <button class="btn btn-ghost" id="sh-copy" style="grid-column:1/-1">Copy message with direct PDF link</button>
@@ -126,6 +124,11 @@ function openShare(doc) {
       if (navigator.canShare({ files: [file] })) {
         const btn = backdrop.querySelector('#sh-native');
         btn.style.display = '';
+        // phones: the sheet really does include WhatsApp — desktop: it does not
+        // (no share extension), so never advertise it there
+        btn.textContent = isTouch
+          ? '📲 Send the PDF directly (WhatsApp, Telegram, Instagram…)'
+          : 'More ways to share… (system share sheet)';
         btn.addEventListener('click', async () => {
           try {
             await navigator.share({ files: [file], title: `Bill ${doc.docNo}`, text: `${doc.seller.brandName} — ${doc.docNo}` });
@@ -136,9 +139,23 @@ function openShare(doc) {
     }).catch(() => {});
   }
 
-  backdrop.querySelector('#sh-whatsapp').addEventListener('click', () => {
+  // device-aware copy: never promise WhatsApp in a share sheet that cannot have it
+  backdrop.querySelector('#sh-intro').innerHTML = isTouch
+    ? 'On a phone, the <b>actual PDF file</b> is sent directly through the share sheet ' +
+      '(WhatsApp, Telegram, Instagram…). Or send a message with a <b>direct PDF link</b> — ' +
+      'tapping it opens the bill itself.'
+    : '<b>WhatsApp on a computer cannot receive files from a browser.</b> The WhatsApp button ' +
+      'below <b>downloads the PDF</b> and opens WhatsApp with your message (direct PDF link ' +
+      'inside) — attach the file from Downloads, or just send the message.';
+  const waBtn = backdrop.querySelector('#sh-whatsapp');
+  waBtn.textContent = isTouch ? 'WhatsApp (link)' : '⬇️ Download PDF & open WhatsApp';
+  waBtn.addEventListener('click', () => {
+    if (!isTouch) downloadPdf(); // desktop: hand the user the actual file to attach
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
-    note('Message ready with the direct PDF link — tap sends the bill.');
+    note(isTouch
+      ? 'Message ready with the direct PDF link — tap sends the bill.'
+      : 'PDF downloaded ✓ — WhatsApp opened with your message. Attach the file from Downloads, ' +
+        'or send the message as-is (it carries the direct PDF link).');
   });
   backdrop.querySelector('#sh-telegram').addEventListener('click', () => {
     window.open('https://t.me/share/url?url=' + encodeURIComponent(shareUrl || verifyUrl || location.href) + '&text=' + encodeURIComponent(msg), '_blank');

@@ -55,12 +55,28 @@ function findOverlaps(bytes) {
   for (const m of content.matchAll(/q\s*\n([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm\s*\n\/(\w+) Do/g)) {
     boxes.push({ kind: 'image', text: 'IMAGE ' + m[5], x1: +m[3], y1: +m[4], x2: +m[3] + +m[1], y2: +m[4] + +m[2] });
   }
+  // horizontal rules (m/l stroke pairs) — a rule must never cross TEXT.
+  // This gate exists because the header brand rule once ran straight
+  // through the PAID chip (screenshot regression, 2026-12-02).
+  const lines = content.split('\n');
+  for (let i = 0; i < lines.length - 1; i++) {
+    const a = lines[i].match(/^([\d.-]+) ([\d.-]+) m$/);
+    const b = lines[i + 1].match(/^([\d.-]+) ([\d.-]+) l S$/);
+    if (!a || !b) continue;
+    const [x1, y1, x2, y2] = [+a[1], +a[2], +b[1], +b[2]];
+    if (Math.abs(y1 - y2) > 0.01) continue; // horizontal only
+    boxes.push({ kind: 'rule', text: 'RULE', x1: Math.min(x1, x2), y1: y1 - 0.5, x2: Math.max(x1, x2), y2: y1 + 0.5 });
+  }
   const hit = (a, b) => a.x1 < b.x2 - 0.5 && a.x2 > b.x1 + 0.5 && a.y1 < b.y2 - 0.5 && a.y2 > b.y1 + 0.5;
   const overlaps = [];
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
-      if (hit(boxes[i], boxes[j])) {
-        overlaps.push(`"${boxes[i].text.slice(0, 24)}" × "${boxes[j].text.slice(0, 24)}"`);
+      const a = boxes[i], b = boxes[j];
+      // rules are checked against text/images only (rule × rule is fine:
+      // the navy + orange brand pair is intentional)
+      if (a.kind === 'rule' && b.kind === 'rule') continue;
+      if (hit(a, b)) {
+        overlaps.push(`${a.kind}/${a.text.slice(0, 20)} × ${b.kind}/${b.text.slice(0, 20)}`);
       }
     }
   }

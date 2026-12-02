@@ -8,7 +8,7 @@
       "role": "super_admin",
       "status": "active",
       "credential": {
-        "lastLoginAt": "2026-12-02T12:48:50.254Z"
+        "lastLoginAt": "2026-12-02T16:13:09.844Z"
       }
     }
   ],
@@ -132,15 +132,15 @@
     {
       "id": "S8",
       "userId": "PB108",
-      "status": "pending",
+      "status": "approved",
       "createdBy": "admin",
       "credential": {
-        "tempIssuedAt": "2026-12-02T12:32:49.697Z"
+        "tempIssuedAt": "2026-12-02T13:02:49.610Z",
+        "lastResetAt": "2026-12-02T13:02:49.610Z",
+        "lastResetBy": "A1",
+        "lastLoginAt": "2026-12-02T13:03:16.527Z"
       },
-      "pinHash": "scrypt$16384$3wMjZHCjBcO+DnUVDXtXQg==$m8qub85GeqdHXnmkn61Nx1WrbPkGUb6xyMxhELJx28s=",
-      "mustChangePin": true,
-      "tempPinHash": "scrypt$16384$owVjku0gJk37Pq6plgk3IA==$M/DjfPLw2lOC9SDupX3kJT58TJPWOh2fe01C7L7PoW8=",
-      "tempPinExpiresAt": "2026-12-05T12:32:49.761Z",
+      "pinHash": "scrypt$16384$yKillsemvg8klYYWq7z0bw==$RuyoDIopnPwwZHBt8p4D9seY3rOtDTm9LVX3J8MuT8Y=",
       "brandName": "xyzx",
       "enterpriseName": "zxczxc",
       "ownerName": "zzcxzc",
@@ -170,7 +170,20 @@
         "consent": true,
         "submittedAt": "2026-12-02T12:32:49.761Z"
       },
-      "joinedAt": "2026-12-02"
+      "joinedAt": "2026-12-02",
+      "reviewedAt": "2026-12-02T13:01:35.811Z",
+      "tempPinConsumedAt": "2026-12-02T13:03:16.527Z",
+      "products": [
+        {
+          "id": "PR1796216958848",
+          "name": "head massage",
+          "kind": "service",
+          "rate": 500,
+          "note": "",
+          "timesUsed": 0
+        }
+      ],
+      "logoFile": "logo-S8.jpg"
     },
     {
       "id": "S9",
@@ -432,6 +445,120 @@
       "integrity": "9d91bb56eb775054059f349700c98cd55032b527b9d17505a432cab35248847b",
       "docStatus": "valid",
       "statusHistory": []
+    },
+    {
+      "id": "P11",
+      "docNo": "PB-2026-0011",
+      "sellerId": "S8",
+      "docType": "sales_bill",
+      "customer": {
+        "name": "Raju",
+        "phone": "9876543211",
+        "email": "",
+        "address": ""
+      },
+      "items": [
+        {
+          "desc": "head massage",
+          "qty": 1,
+          "rate": 500,
+          "discountPct": 0
+        }
+      ],
+      "total": 500,
+      "feePct": 0.03,
+      "fee": 15,
+      "paymentMode": "Cash",
+      "paymentRef": "",
+      "paymentBasis": "seller_confirmed",
+      "quotationDocNo": "",
+      "paidAt": "2026-12-02T13:09",
+      "createdAt": "2026-12-02T13:09:18.842Z",
+      "location": {
+        "pin": "",
+        "label": ""
+      },
+      "verifyId": "c67aa9ecf16a5f77e4355f4144dbcea9",
+      "docs": [
+        {
+          "v": 1,
+          "file": "PakkaBill-PB-2026-0011-v1.pdf",
+          "sha256": "c19d640d060f5a05d50713435fb7c62df996f0c735af41d94b5749e2278b85e7",
+          "generatedAt": "2026-12-02T13:09:33.060Z",
+          "engine": "DT-01-R",
+          "docType": "sales_bill",
+          "qrUrl": "http://localhost:8100/verify/c67aa9ecf16a5f77e4355f4144dbcea9"
+        },
+        {
+          "v": 2,
+          "file": "PakkaBill-PB-2026-0011-v2.pdf",
+          "sha256": "42591af46d476795c93a6c58c69d83edda29fca4cbab506806df80dcafc8147a",
+          "generatedAt": "2026-12-02T16:13:09.971Z",
+          "engine": "DT-01-R",
+          "docType": "sales_bill",
+          "qrUrl": "http://localhost:8100/verify/c67aa9ecf16a5f77e4355f4144dbcea9"
+        }
+      ],
+      "docStatus": "valid",
+      "statusHistory": [],
+      "integrity": "5c14630a6dd92ba088502c1899462ad1fd6e39a7d102e84edfa6efde96b573fc"
+    },
+    {
+      "id": "P12",
+      "docNo": "PB-2026-0012",
+      "sellerId": "S8",
+      "docType": "sales_bill",
+      "customer": {
+        "name": "Raju",
+        "phone": "9876543211",
+        "email": "",
+        "address": ""
+      },
+      "items": [
+        {
+          "desc": "head massage",
+          "qty": 1,
+          "rate": 500,
+          "discountPct": 0
+        }
+      ],
+      "total": 500,
+      "feePct": 0.03,
+      "fee": 15,
+      "paymentMode": "Cash",
+      "paymentRef": "",
+      "paymentBasis": "seller_confirmed",
+      "quotationDocNo": "",
+      "paidAt": "2026-12-02T15:38",
+      "createdAt": "2026-12-02T15:38:04.670Z",
+      "location": {
+        "pin": "",
+        "label": ""
+      },
+      "verifyId": "1b73f2098cd62ce37d8d9fcbd3b8dbb1",
+      "docs": [
+        {
+          "v": 1,
+          "file": "PakkaBill-PB-2026-0012-v1.pdf",
+          "sha256": "c7dfd91b0857d680dd66239010f6b1f1bc061a3f8c58d62ec32a41bc185081eb",
+          "generatedAt": "2026-12-02T15:38:21.390Z",
+          "engine": "DT-01-R",
+          "docType": "sales_bill",
+          "qrUrl": "http://localhost:8100/verify/1b73f2098cd62ce37d8d9fcbd3b8dbb1"
+        },
+        {
+          "v": 2,
+          "file": "PakkaBill-PB-2026-0012-v2.pdf",
+          "sha256": "3caffc465ff5a9ac954f4c316607652727f845a07eef0760327483100182c624",
+          "generatedAt": "2026-12-02T16:13:10.019Z",
+          "engine": "DT-01-R",
+          "docType": "sales_bill",
+          "qrUrl": "http://localhost:8100/verify/1b73f2098cd62ce37d8d9fcbd3b8dbb1"
+        }
+      ],
+      "docStatus": "valid",
+      "statusHistory": [],
+      "integrity": "02401dcacf8bc24cb86c0d991d6df5cf1c16c1c3e12e90bc92380b5d59478835"
     }
   ],
   "expenses": [
@@ -993,7 +1120,7 @@
       "pinChangeRequired": false,
       "createdAt": "2026-12-02T12:26:16.662Z",
       "expiresAt": "2026-12-03T00:26:16.662Z",
-      "revoked": false
+      "revoked": true
     },
     "a772b409141e5845f69899b09875a75ddebb88ebc001b9b2": {
       "role": "admin",
@@ -1010,9 +1137,59 @@
       "createdAt": "2026-12-02T12:48:50.254Z",
       "expiresAt": "2026-12-03T00:48:50.254Z",
       "revoked": false
+    },
+    "8aa8685e5a1fa00700ef5ce7ff830b5ce2776aebc7c743ed": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T12:59:26.164Z",
+      "expiresAt": "2026-12-03T00:59:26.164Z",
+      "revoked": false
+    },
+    "dde1cb296f0cc753094ef535769341efd157997f6839c01b": {
+      "role": "seller",
+      "sellerId": "S8",
+      "userId": "S8",
+      "pinChangeRequired": true,
+      "createdAt": "2026-12-02T13:03:16.527Z",
+      "expiresAt": "2026-12-03T01:03:16.527Z",
+      "revoked": true
+    },
+    "bb032c3bcf9806dc5fe8c829bfd9ed3576de8267a428d8b0": {
+      "role": "seller",
+      "sellerId": "S8",
+      "userId": "S8",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T13:03:31.260Z",
+      "expiresAt": "2026-12-03T01:03:31.260Z",
+      "revoked": false
+    },
+    "0e4b7bff4f79fa8d75dccc404e27be6d38bd24b11b86835a": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T16:11:10.562Z",
+      "expiresAt": "2026-12-03T04:11:10.562Z",
+      "revoked": false
+    },
+    "21c99edb84d9c3f9e5e3d39368911eeb5bf2753a64708fd5": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T16:11:41.994Z",
+      "expiresAt": "2026-12-03T04:11:41.994Z",
+      "revoked": false
+    },
+    "a7a6da656d73aa39302a25d2daa1bc19cc2986220a6b26ac": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T16:13:09.844Z",
+      "expiresAt": "2026-12-03T04:13:09.844Z",
+      "revoked": false
     }
   },
-  "seq": 10,
+  "seq": 12,
   "quotations": [
     {
       "id": "Q7",
@@ -1444,6 +1621,123 @@
       "target": "PB110",
       "result": "ok",
       "detail": "mistaken profile removed; 0 session(s) revoked; reason: quick live check"
+    },
+    {
+      "id": "AU28-mx64uic4",
+      "ts": "2026-12-02T12:59:26.164Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU29-mx64xadh",
+      "ts": "2026-12-02T13:01:35.813Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "seller.approved",
+      "target": "PB108",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU30-mx64yvbe",
+      "ts": "2026-12-02T13:02:49.610Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "credential.reset_issued",
+      "target": "PB108",
+      "result": "ok",
+      "detail": "direct reset from provider profile; 0 session(s) revoked; reason: forgot"
+    },
+    {
+      "id": "AU31-mx64zg33",
+      "ts": "2026-12-02T13:03:16.527Z",
+      "actor": {
+        "type": "seller",
+        "id": "S8",
+        "name": "xyzx"
+      },
+      "action": "login.ok",
+      "target": "PB108",
+      "result": "ok",
+      "detail": "temporary credential used"
+    },
+    {
+      "id": "AU32-mx64zrgb",
+      "ts": "2026-12-02T13:03:31.259Z",
+      "actor": {
+        "type": "seller",
+        "id": "S8",
+        "name": "xyzx"
+      },
+      "action": "credential.pin_changed",
+      "target": "PB108",
+      "result": "ok",
+      "detail": "1 session(s) revoked"
+    },
+    {
+      "id": "AU33-mx6ahjgv",
+      "ts": "2026-12-02T15:37:18.799Z",
+      "actor": {
+        "type": "seller",
+        "id": "S8",
+        "name": "xyzx"
+      },
+      "action": "seller.logo_uploaded",
+      "target": "PB108",
+      "result": "ok",
+      "detail": "logo-S8.jpg"
+    },
+    {
+      "id": "AU34-mx6bp36q",
+      "ts": "2026-12-02T16:11:10.562Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU35-mx6bprfu",
+      "ts": "2026-12-02T16:11:41.994Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU36-mx6brn84",
+      "ts": "2026-12-02T16:13:09.844Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
     }
   ],
   "resetRequests": [],
