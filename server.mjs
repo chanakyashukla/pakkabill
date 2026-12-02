@@ -582,6 +582,48 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { tickets: mine });
     }
 
+    // ------------------------------------------------ provider bill logo
+    if (route === '/api/profile/logo') {
+      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (req.method === 'POST') {
+        const b = await readBody(req);
+        const m = String(b.imageDataUrl || '').match(/^data:(image\/(png|jpeg|webp));base64,(.*)$/);
+        if (!m) return json(res, 400, { error: 'Please choose a PNG, JPEG or WebP image' });
+        const buf = Buffer.from(m[3], 'base64');
+        if (buf.length > 2 * 1024 * 1024) return json(res, 400, { error: 'Logo too large (2 MB maximum)' });
+        // real signature check, not just the declared type
+        const sig = (arr) => ({
+          png: arr[0] === 0x89 && arr[1] === 0x50 && arr[2] === 0x4e && arr[3] === 0x47,
+          jpeg: arr[0] === 0xff && arr[1] === 0xd8 && arr[2] === 0xff,
+          webp: arr[0] === 0x52 && arr[1] === 0x49 && arr[2] === 0x46 && arr[3] === 0x46,
+        });
+        const sg = sig(buf);
+        if (!sg.png && !sg.jpeg && !sg.webp) return json(res, 400, { error: 'File is not a valid image' });
+        if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+        const ext = sg.png ? 'png' : sg.jpeg ? 'jpg' : 'webp';
+        const file = 'logo-' + who.seller.id + '.' + ext;
+        fs.writeFileSync(path.join(UPLOADS_DIR, file), buf);
+        who.seller.logoFile = file;
+        saveDb();
+        audit(who, 'seller.logo_uploaded', who.seller.userId, 'ok', file);
+        return json(res, 200, { ok: true });
+      }
+      if (req.method === 'DELETE') {
+        who.seller.logoFile = '';
+        saveDb();
+        audit(who, 'seller.logo_removed', who.seller.userId, 'ok', '');
+        return json(res, 200, { ok: true });
+      }
+      // GET: the provider's (or admin's) own logo preview
+      const sellerId = who.role === 'admin' ? (url.searchParams.get('sellerId') || '') : who.seller.id;
+      const target = db.sellers.find((x) => x.id === sellerId);
+      if (!target?.logoFile) return json(res, 404, { error: 'No logo uploaded' });
+      const f = path.join(UPLOADS_DIR, path.basename(target.logoFile));
+      if (!fs.existsSync(f)) return json(res, 404, { error: 'Logo file missing' });
+      res.writeHead(200, { 'Content-Type': 'image/' + (f.endsWith('.jpg') ? 'jpeg' : f.split('.').pop()), 'Cache-Control': 'private, no-store' });
+      return res.end(fs.readFileSync(f));
+    }
+
     // ------------------------------------------------ customer profile (v0.7.2)
     if (route === '/api/customers/profile') {
       if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
@@ -824,7 +866,7 @@ const server = http.createServer(async (req, res) => {
       let result;
       try {
         result = gen(db, p, seller, {
-          baseUrl: BASE_URL, docsDir: DOCS_DIR, logoPath: LOGO_FILE,
+          baseUrl: BASE_URL, docsDir: DOCS_DIR, uploadsDir: UPLOADS_DIR, logoPath: LOGO_FILE,
           regenerate: url.searchParams.get('regenerate') === '1',
           saveDb,
         });
@@ -1053,6 +1095,33 @@ const server = http.createServer(async (req, res) => {
       Location: (seller ? '/seller.html' : '/admin.html') + (url.searchParams.get('next') ? '#' + String(url.searchParams.get('next')).replace(/[^a-z-]/g, '') : ''),
     });
     return res.end();
+  }
+
+  // ---- public direct-PDF share link (mobile/WhatsApp/Telegram share).
+  // Capability security: only the unguessable 128-bit verification id opens
+  // its own single document. No listing, no search, no cross-document access.
+  if (/^\/shared\/[a-f0-9]{32}(\.pdf)?$/.test(route)) {
+    if (req.method !== 'GET') { res.writeHead(405, { Allow: 'GET' }); return res.end('Method Not Allowed'); }
+    const vid = route.split('/')[2].replace('.pdf', '');
+    const rec = [...db.payments, ...(db.quotations || [])].find((r) => r.verifyId === vid);
+    if (!rec) { res.writeHead(404); return res.end('Not found'); }
+    const seller = db.sellers.find((x) => x.id === rec.sellerId);
+    const useV1 = false;
+    let result;
+    try {
+      result = ensureDocumentPdf2(db, rec, seller, {
+        baseUrl: BASE_URL, docsDir: DOCS_DIR, uploadsDir: UPLOADS_DIR, logoPath: LOGO_FILE, saveDb,
+      });
+    } catch (e) { res.writeHead(500); return res.end('Document error'); }
+    res.writeHead(200, {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'inline; filename="PakkaBill-' + String(rec.docNo).replace(/[^A-Za-z0-9._-]+/g, '_') + '.pdf"',
+      'Content-Length': result.bytes.length,
+      'Cache-Control': 'private, max-age=300',
+      'X-Robots-Tag': 'noindex',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.end(result.bytes);
   }
 
   // ---- public document verification (read-only, privacy-filtered)

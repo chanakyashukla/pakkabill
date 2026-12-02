@@ -227,47 +227,37 @@
     return round2(Math.max(0, billSubtotal() - state.discount.amount));
   }
 
+  const PAY_MAP = { full_payment: 'sales_bill', part_payment: 'advance_payment_receipt', advance_payment: 'advance_payment_receipt' };
   function updateTotals() {
     const subtotal = billSubtotal();
     const total = billTotal();
     const type = $('doc-type').value;
-    const isQuotation = type === 'quotation';
+    const isPartial = type !== 'full_payment';
     $('view-subtotal').value = money(subtotal);
     $('view-total').value = money(total);
-    $('wrap-advance').style.display = (isQuotation || type === 'advance_payment_receipt') ? '' : 'none';
-    const wrapLabel = $('wrap-advance').querySelector('label');
-    if (isQuotation) {
-      wrapLabel.textContent = 'Validity (days)';
-      $('advance').placeholder = 'e.g. 7';
-      $('advance-hint').textContent = 'Estimates are created before payment — no platform fee, no PAID stamp.';
-    } else {
-      wrapLabel.textContent = t('received');
-      $('advance').placeholder = 'e.g. 15000';
-      $('advance-hint').textContent = 'The document covers the amount actually received. The balance can be billed later.';
-    }
+    $('wrap-advance').style.display = isPartial ? '' : 'none';
+    $('advance').placeholder = 'e.g. 15000';
+    $('advance-hint').textContent = type === 'advance_payment'
+      ? 'Advance against an estimate or future work — the balance is billed when it is received.'
+      : 'The document covers the amount actually received. The balance can be billed later.';
     const problem = discountProblem();
     $('disc-amount').classList.toggle('invalid', !!problem);
     $('disc-pct').classList.toggle('invalid', !!problem);
-    const received = isQuotation ? 0
-      : type === 'advance_payment_receipt' ? Number($('advance').value || 0) : total;
+    const received = isPartial ? Number($('advance').value || 0) : total;
     const pct = received >= 1000 ? 0.02 : 0.03;
     const fee = round2(received * pct);
     const discountLine = state.discount.amount > 0
       ? `Discount applied: <b>${money(state.discount.amount)}</b> (${state.discount.pct}% of subtotal).<br>` : '';
     $('fee-preview').innerHTML = (problem ? `<span style="color:var(--red)"><b>⚠ ${problem}</b></span><br>` : '') +
       discountLine +
-      (isQuotation
-        ? '✅ <b>Quotation:</b> estimates trigger <b>no platform fee</b> and no PAID stamp.'
-        : `Platform service charge preview (borne by you — <b>not a tax</b>): <b>${money(fee)}</b> — ${pct * 100}% of ${money(received)} received.<br>
-           <span style="font-size:var(--fs-xs)">The service fee is recorded in your ledger; it never appears on the customer's document.</span>`);
+      `Platform service charge preview (borne by you — <b>not a tax</b>): <b>${money(fee)}</b> — ${pct * 100}% of ${money(received)} received.<br>
+       <span style="font-size:var(--fs-xs)">The service fee is recorded in your ledger; it never appears on the customer's document.</span>`;
   }
 
   const DOC_HINTS = {
-    sales_bill: 'Generated only after full payment is received.',
-    payment_receipt: 'Compact confirmation of one received payment.',
-    advance_payment_receipt: 'For part of a project payment — balance stays unbilled.',
-    quotation: 'Estimate before payment — no fee, no PAID stamp.',
-    tax_invoice: 'Statutory GST invoice (GST-registered sellers only).',
+    full_payment: 'The whole amount is received — a complete paid service bill.',
+    part_payment: 'Part of a larger job is received now — the balance is billed later.',
+    advance_payment: 'Money received before the work — billed against your estimate.',
   };
 
   async function generateDocument() {
@@ -283,24 +273,16 @@
         discount: state.discount.amount > 0 ? { amount: state.discount.amount, pct: state.discount.pct } : undefined,
         location: { pin: $('loc-pin').value, label: $('loc-label').value, lat: $('gps-btn').dataset.coords || '' },
       };
-      if (type === 'quotation') {
-        const q = await api('/api/quotations', {
-          method: 'POST',
-          body: { ...base, validityDays: Number($('advance').value || 7), note: '' },
-        });
-        toast(`✅ ${q.docNo} created — estimate, no fee`, 'ok');
-      } else {
-        const body = {
-          ...base,
-          docType: type,
-          paymentMode: $('pay-mode').value,
-          paymentBasis: $('pay-basis').value,
-          paymentRef: $('pay-ref').value,
-        };
-        if (type === 'advance_payment_receipt') body.advanceReceived = Number($('advance').value || 0);
-        const r = await api('/api/payments', { method: 'POST', body });
-        toast(`✅ ${r.docNo} generated — service charge ${money(r.fee)} (${r.feePct * 100}%) in ledger`, 'ok');
-      }
+      const body = {
+        ...base,
+        docType: PAY_MAP[type] || 'sales_bill',
+        paymentMode: $('pay-mode').value,
+        paymentBasis: $('pay-basis').value,
+        paymentRef: $('pay-ref').value,
+      };
+      if (type !== 'full_payment') body.advanceReceived = Number($('advance').value || 0);
+      const r = await api('/api/payments', { method: 'POST', body });
+      toast(`✅ ${r.docNo} generated — service charge ${money(r.fee)} (${r.feePct * 100}%) in ledger`, 'ok');
       if ($('save-new-items')?.checked) await saveNewItemsToCatalog();
       await load();
       goto('documents');
@@ -741,6 +723,9 @@
   // ------------------------------------------------------------- profile / security
   function renderProfile() {
     const s = state.data.seller;
+    $('logo-preview').innerHTML = s.logoFile
+      ? `<img src="/api/profile/logo" alt="Your bill logo" style="height:64px;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff">`
+      : '<span class="muted">No logo uploaded yet.</span>';
     $('profile-kv').innerHTML = `
       <dt>Brand / shop name</dt><dd><b>${esc(s.brandName)}</b></dd>
       <dt>Enterprise name</dt><dd>${esc(s.enterpriseName || '—')}</dd>
@@ -767,6 +752,29 @@
       card.style.display = '';
       $('kyc-request-note').textContent = req1.note + ' (requested ' + (req1.requestedAt || '').slice(0, 10) + ')';
     } else card.style.display = 'none';
+  }
+
+  async function saveLogo() {
+    const f = document.getElementById('logo-file').files[0];
+    const ok = $('logo-ok');
+    if (!f) { ok.textContent = 'Choose an image first'; return; }
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('Could not read the image'));
+        r.readAsDataURL(f);
+      });
+      await api('/api/profile/logo', 'POST', { imageDataUrl: dataUrl });
+      ok.textContent = '✓ Logo uploaded — it will appear on your next bill.';
+      await load(); renderProfile();
+    } catch (ex) { ok.textContent = '⚠ ' + ex.message; }
+  }
+  async function removeLogo() {
+    await api('/api/profile/logo', 'DELETE', {});
+    $('logo-preview').innerHTML = '';
+    $('logo-ok').textContent = 'Logo removed — the PakkaBill mark is used.';
+    await load(); renderProfile();
   }
 
   async function submitKycDocs() {
@@ -868,6 +876,8 @@
   $('prod-add-all').addEventListener('click', addAllRecommended);
   $('tour-start').addEventListener('click', () => window.PBTour?.start());
   $('k-submit').addEventListener('click', submitKycDocs);
+  $('logo-save').addEventListener('click', saveLogo);
+  $('logo-remove').addEventListener('click', removeLogo);
   $('an-apply').addEventListener('click', applyRange);
   $('s-send').addEventListener('click', sendSupport);
 
@@ -879,7 +889,7 @@
     renderSection(state.section); // re-render dynamic labels in the new language
   });
   $('e-date').value = new Date().toISOString().slice(0, 10);
-  $('doc-type-hint').textContent = DOC_HINTS.sales_bill;
+  $('doc-type-hint').textContent = DOC_HINTS.full_payment;
   const btPicker = window.PB_TYPES_FILL ? window.PB_TYPES_FILL($('bt-cat'), $('bt-sub'), $('bt-leaf')) : null;
   addItemRow();
   await load();

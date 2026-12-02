@@ -98,13 +98,11 @@
             <div class="field">
               <label for="doc-type" data-i18n="doc_type">Document type</label>
               <select id="doc-type">
-                <option value="sales_bill">Service Bill — completed service (paid)</option>
-                <option value="payment_receipt">Payment Receipt — compact confirmation (paid)</option>
-                <option value="advance_payment_receipt">Advance Payment Receipt — part of a project payment</option>
-                <option value="quotation">Quotation / Estimate — before payment (no fee)</option>
-                <option value="tax_invoice" id="opt-tax-invoice" disabled>Tax Invoice — requires GST registration</option>
+                <option value="full_payment">Full payment — service completed &amp; fully paid</option>
+                <option value="part_payment">Part payment — of a larger job (balance later)</option>
+                <option value="advance_payment">Advance payment — before work / against estimate</option>
               </select>
-              <div class="hint" id="doc-type-hint"></div>
+              <div class="hint" id="doc-type-hint">Quotations / estimates are created from the Quotations page.</div>
             </div>
             <div class="field">
               <label for="pay-mode" data-i18n="pay_method">Payment method</label>
@@ -433,6 +431,24 @@
           <div><h1>Business Profile</h1>
             <div class="sub">Your verified business identity — shown on your documents.</div></div>
         </div>
+        <div class="s-card">
+          <h2>Your logo on your bill</h2>
+          <div class="card-sub">Upload your own logo — it appears at the top of every bill you generate
+            (PNG, JPEG or WebP, up to 2 MB). Until then the PakkaBill mark is used.</div>
+          <div class="form-grid">
+            <div class="field"><label for="logo-file">Logo image</label>
+              <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+            <div class="field" style="justify-content:flex-end">
+              <div class="form-actions" style="margin:0">
+                <button class="btn" id="logo-save">Upload logo</button>
+                <button class="btn btn-danger" id="logo-remove">Remove</button>
+              </div>
+            </div>
+          </div>
+          <div id="logo-preview" style="margin-top:12px"></div>
+          <div id="logo-ok" class="muted" style="margin-top:8px"></div>
+        </div>
+
         <div class="s-card">
           <dl class="kv" id="profile-kv"></dl>
           <div class="alert info" style="margin-top:18px">

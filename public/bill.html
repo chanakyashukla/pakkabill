@@ -62,6 +62,12 @@
 
 <script src="/js/api.js"></script>
 <script>
+function backToWork() {
+  // this page often opens in a new tab from the dashboard — where there is no
+  // history to go back to, return to the documents list instead
+  if (history.length > 1 && document.referrer && document.referrer.startsWith(location.origin)) history.back();
+  else location.href = '/seller.html#documents';
+}
 const TYPE_LABEL = {
   bill: 'SERVICE BILL', invoice: 'SERVICE BILL', receipt: 'PAYMENT RECEIPT',
   sales_bill: 'SERVICE BILL', payment_receipt: 'PAYMENT RECEIPT',
@@ -74,8 +80,10 @@ function openShare(doc) {
   const pdfUrl = `/api/document/pdf?id=${doc.id}&download=1`;
   const amount = doc.advanceReceived ?? doc.total;
   const verifyUrl = doc.verifyId ? `${location.origin}/verify/${doc.verifyId}` : '';
+  // DIRECT PDF link: tapping it opens the bill itself (no intermediate page)
+  const shareUrl = doc.verifyId ? `${location.origin}/shared/${doc.verifyId}.pdf` : '';
   const msg = `${doc.seller.brandName} — ${doc.isQuotation ? 'Estimate' : 'Paid bill'} ${doc.docNo} for ₹${Number(amount).toLocaleString('en-IN')}.` +
-    (verifyUrl ? ` Verify it here: ${verifyUrl}` : '');
+    (shareUrl ? ` Bill PDF: ${shareUrl}` : verifyUrl ? ` Verify: ${verifyUrl}` : '');
   const downloadPdf = () => {
     const a = document.createElement('a');
     a.href = pdfUrl; a.download = '';
@@ -87,13 +95,15 @@ function openShare(doc) {
     <div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3)" role="dialog" aria-label="Share this bill">
       <h3 style="margin:0 0 6px;font-size:18px">Share this bill</h3>
       <p style="margin:0 0 16px;color:#5c6f65;font-size:13.5px">
-        The bill PDF will be downloaded first — attach it in the app you share to.</p>
-      <button class="btn" id="sh-native" style="width:100%;margin-bottom:10px;display:none">📲 Share via apps (WhatsApp, Instagram, Telegram, Gmail…)</button>
+        On a phone, the <b>actual PDF file</b> is sent directly. On a computer, WhatsApp/Telegram
+        cannot receive files from a browser — your message carries a <b>direct PDF link</b>
+        (tapping it opens the bill itself).</p>
+      <button class="btn btn-primary" id="sh-native" style="width:100%;margin-bottom:10px;display:none">📲 Send the PDF directly (WhatsApp, Telegram, Instagram…)</button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <button class="btn" id="sh-whatsapp" style="background:#1e8e4e;border-color:#1e8e4e">WhatsApp</button>
+        <button class="btn" id="sh-whatsapp" style="background:#1e8e4e;border-color:#1e8e4e">WhatsApp (link)</button>
         <button class="btn" id="sh-telegram" style="background:#229ed5;border-color:#229ed5">Telegram</button>
         <button class="btn" id="sh-email" style="grid-column:1/-1">Email to one or more addresses</button>
-        <button class="btn btn-ghost" id="sh-copy" style="grid-column:1/-1">Copy message &amp; verification link</button>
+        <button class="btn btn-ghost" id="sh-copy" style="grid-column:1/-1">Copy message with direct PDF link</button>
       </div>
       <div id="sh-email-box" style="display:none;margin-top:12px">
         <label style="font-size:12.5px;font-weight:600">Email addresses (separate with commas)</label>
@@ -118,8 +128,8 @@ function openShare(doc) {
         btn.style.display = '';
         btn.addEventListener('click', async () => {
           try {
-            await navigator.share({ files: [file], title: `Bill ${doc.docNo}`, text: msg });
-            note('Shared ✓');
+            await navigator.share({ files: [file], title: `Bill ${doc.docNo}`, text: `${doc.seller.brandName} — ${doc.docNo}` });
+            note('PDF sent directly ✓');
           } catch { /* user cancelled */ }
         });
       }
@@ -127,14 +137,12 @@ function openShare(doc) {
   }
 
   backdrop.querySelector('#sh-whatsapp').addEventListener('click', () => {
-    downloadPdf();
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
-    note('PDF downloaded — attach it in WhatsApp.');
+    note('Message ready with the direct PDF link — tap sends the bill.');
   });
   backdrop.querySelector('#sh-telegram').addEventListener('click', () => {
-    downloadPdf();
-    window.open('https://t.me/share/url?url=' + encodeURIComponent(verifyUrl || location.href) + '&text=' + encodeURIComponent(msg), '_blank');
-    note('PDF downloaded — attach it in Telegram.');
+    window.open('https://t.me/share/url?url=' + encodeURIComponent(shareUrl || verifyUrl || location.href) + '&text=' + encodeURIComponent(msg), '_blank');
+    note('Shared with the direct PDF link.');
   });
   backdrop.querySelector('#sh-email').addEventListener('click', () => {
     const box = backdrop.querySelector('#sh-email-box');
@@ -143,11 +151,10 @@ function openShare(doc) {
   backdrop.querySelector('#sh-send-email').addEventListener('click', () => {
     const to = backdrop.querySelector('#sh-emails').value.split(',').map((s) => s.trim()).filter(Boolean);
     if (!to.length) { note('Enter at least one email address'); return; }
-    downloadPdf();
     const subject = `${doc.isQuotation ? 'Estimate' : 'Bill'} ${doc.docNo} — ${doc.seller.brandName}`;
-    const body = msg + '\n\n(The bill PDF has been downloaded — please attach it to this email.)';
+    const body = msg + '\n\n(Tap the PDF link above to open the bill.)';
     window.location.href = `mailto:${encodeURIComponent(to.join(','))}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    note('Email opened — attach the downloaded PDF.');
+    note('Email draft opened with the direct PDF link.');
   });
   backdrop.querySelector('#sh-copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(msg); note('Message copied ✓'); }
@@ -173,9 +180,9 @@ function openShare(doc) {
   document.getElementById('b-brand').textContent = d.seller.brandName;
   document.getElementById('b-enterprise').textContent = d.seller.enterpriseName;
   document.getElementById('b-meta').innerHTML =
-    `Owner: ${esc(d.seller.ownerName)} · PAN: <b>${esc(d.seller.pan)}</b> · Phone: ${esc(d.seller.phone)}<br>` +
+    `Owner: ${esc(d.seller.ownerName)} · PAN: <b>${esc(String(d.seller.pan || '').slice(0, 3) + '•••••' + String(d.seller.pan || '').slice(-2))}</b> · Phone: ${esc(d.seller.phone)}<br>` +
     `Point of sale: ${esc(d.location.label || '—')} — PIN ${esc(d.location.pin || '—')}` +
-    (d.location.lat ? ` · GPS ${esc(d.location.lat)}` : '');
+    '';
   document.getElementById('b-type').textContent = isEstimate
     ? 'QUOTATION / ESTIMATE' : (TYPE_LABEL[d.docType] || 'DOCUMENT');
   document.getElementById('b-no').textContent = 'No. ' + d.docNo;
@@ -186,9 +193,9 @@ function openShare(doc) {
     `<b>${esc(d.customer.name)}</b><br>Phone: ${esc(d.customer.phone)}` +
     (d.customer.email ? `<br>Email: ${esc(d.customer.email)}` : '') +
     (d.customer.address ? `<br>${esc(d.customer.address)}` : '') +
-    `<div class="muted" style="margin-top:4px">Customer location is never collected.</div>`;
+    ``;
   document.getElementById('b-loc').innerHTML =
-    `${esc(d.location.label || '—')}<br><span class="muted">PIN ${esc(d.location.pin || '—')}${d.location.lat ? ' · GPS ' + esc(String(d.location.lat)) : ''}</span>`;
+    `${esc(d.location.label || '—')}<br><span class="muted">PIN ${esc(d.location.pin || '—')}</span>`;
   document.getElementById('b-mode').textContent = d.paymentMode;
 
   document.getElementById('b-items').innerHTML = d.items.map((it, i) => `
@@ -225,7 +232,7 @@ function openShare(doc) {
     `Service provided by the business named above. GSTIN: ${esc(d.seller.gstin || '— (not registered)')}.<br>` +
     (!isEstimate && d.advanceReceived && d.advanceReceived !== d.total
       ? `<b>Balance note:</b> a paid receipt will be generated when the balance payment is received.<br>` : '') +
-    `<b>Generated by PakkaBill</b> — Har Payment Ka Pakka Bill. · ` +
+    `<b>Generated on PakkaBill</b> · ` +
     `Document ${esc(d.docNo)} · Verification ID ${esc(d.verifyId || '—')}`;
 })();
 </script>

@@ -110,7 +110,7 @@ test('referenced assets exist', () => {
 test('bill-generation form preserves financial rules wording', () => {
   assert.ok(html.includes('paid-only rule'), 'paid-only rule stated');
   assert.ok(html.includes('not GST or any government tax'), 'fee never presented as tax');
-  assert.ok(appJs.includes('no platform fee'), 'quotations fee-free wording');
+  assert.ok(html.includes('no platform fee'), 'quotations fee-free wording (Quotations section)');
   assert.ok(html.includes('Amount actually received'), 'actual-amount-received field');
 });
 
@@ -420,4 +420,75 @@ test('customer profile: UI exposes clickable customer names and the profile view
   assert.ok(app.includes('data-cust'), 'customer names are clickable');
   assert.ok(app.includes('/api/customers/profile'), 'profile data wired');
   assert.ok(app.includes('download=1'), 'old bills downloadable from the profile');
+});
+
+// ---------------------------------------------------------- v0.7.3 product polish
+test('create bill: exactly three payment modes — quotation lives in its own section', () => {
+  const seller = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  const select = seller.split('<select id="doc-type">')[1].split('</select>')[0];
+  const options = [...select.matchAll(/value="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(options, ['full_payment', 'part_payment', 'advance_payment'], 'simple: full / part / advance');
+  assert.ok(!select.includes('quotation'), 'quotation removed from Create Bill');
+  assert.ok(seller.includes('id="sec-quotations"'), 'quotations still available in their own section');
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
+  assert.ok(app.includes("PAY_MAP = { full_payment: 'sales_bill'"), 'modes map to document types');
+});
+
+test('bill preview: privacy and brand polish match the PDF rules', () => {
+  const bill = fs.readFileSync(path.join(ROOT, 'public', 'bill.html'), 'utf8');
+  assert.ok(!bill.includes('Har Payment Ka Pakka Bill. · Document'), 'no repeated tagline in the footer');
+  assert.ok(!bill.includes('never collected'), 'no internal privacy notes on the document');
+  assert.ok(bill.includes('backToWork'), 'back button handles new-tab opening');
+  assert.ok(!/d\.seller\.pan}\b/.test(bill) || bill.includes('slice(0, 3)'), 'PAN is masked in the preview');
+});
+
+test('provider logo: upload, validation, use on bills, isolation', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'lg' });
+  const png = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('fake-image-body-for-test')]).toString('base64');
+  const up = await req('/api/profile/logo', { method: 'POST', role: 'lg', body: { imageDataUrl: png } });
+  assert.equal(up.status, 200, 'valid image accepted');
+  const me = await (await req('/api/me', { role: 'lg' })).json();
+  assert.ok(me.seller.logoFile, 'logo recorded on the provider profile');
+
+  // junk file rejected by signature check
+  const bad = await req('/api/profile/logo', { method: 'POST', role: 'lg', body: { imageDataUrl: 'data:image/png;base64,' + Buffer.from('not-an-image').toString('base64') } });
+  assert.equal(bad.status, 400, 'invalid file rejected');
+
+  // the logo renders on the bill
+  const gen = await (await req('/api/payments', {
+    method: 'POST', role: 'lg',
+    body: { docType: 'sales_bill', customer: { name: 'Logo Test', phone: '+91 90000 00099' }, items: [{ desc: 'Service visit', qty: 1, rate: 1200 }] },
+  })).json();
+  const pdf = Buffer.from(await (await req(`/api/document/pdf?id=${gen.id}&download=1`, { role: 'lg' })).arrayBuffer());
+  assert.ok(pdf.toString('latin1').includes('/Subtype /Image'), 'provider logo embedded in the bill');
+
+  // another provider cannot read this logo
+  await req('/api/login', { method: 'POST', body: { userId: 'PB002', pin: '2222' }, role: 'lg2' });
+  const cross = await req('/api/profile/logo', { role: 'lg2' });
+  assert.equal(cross.status, 404, "other provider's logo stays private");
+});
+
+test('sharing: direct PDF link serves the document itself, publicly and read-only', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'sh' });
+  const gen = await (await req('/api/payments', {
+    method: 'POST', role: 'sh',
+    body: { docType: 'sales_bill', customer: { name: 'Share Test', phone: '+91 90000 00066' }, items: [{ desc: 'Annual service', qty: 1, rate: 2500 }] },
+  })).json();
+  const doc = await (await req(`/api/document?id=${gen.id}`, { role: 'sh' })).json();
+
+  // no cookie — the recipient side
+  const res = await fetch(base + '/shared/' + doc.verifyId + '.pdf');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/pdf');
+  const bytes = Buffer.from(await res.arrayBuffer());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-', 'the link IS the PDF');
+  assert.ok((res.headers.get('x-robots-tag') || '').includes('noindex'), 'not indexed');
+
+  assert.equal((await fetch(base + '/shared/' + 'a'.repeat(32) + '.pdf')).status, 404, 'unknown id fails honestly');
+  assert.equal((await fetch(base + '/shared/' + doc.verifyId + '.pdf', { method: 'POST' })).status, 405, 'read-only');
+
+  // the share modal carries the direct link
+  const bill = fs.readFileSync(path.join(ROOT, 'public', 'bill.html'), 'utf8');
+  assert.ok(bill.includes('/shared/'), 'share message carries the direct PDF link');
+  assert.ok(bill.includes('navigator.share'), 'phones send the actual PDF file');
 });
