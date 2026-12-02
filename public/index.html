@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PakkaBill — Har Payment Ka Pakka Bill</title>
+<meta name="description" content="PakkaBill is the billing platform for every Indian shop, service and trade — food stalls, kirana stores, salons, repair services, clinics, coaching classes, events and more. Paid bills with your brand, in minutes.">
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  .lp-hero { background: linear-gradient(165deg, var(--navy-dark) 0%, var(--navy) 58%, #1c4486 100%); color: #fff; overflow: hidden; }
+  .lp-hero .inner { max-width: 1240px; margin: 0 auto; padding: 88px 28px 0;
+    display: grid; grid-template-columns: 1.08fr .92fr; gap: 52px; align-items: center; }
+  .lp-hero h1 { font-size: 52px; line-height: 1.08; letter-spacing: -1px; }
+  .lp-hero h1 em { color: var(--orange); font-style: normal; }
+  .lp-hero .sub { font-size: 18.5px; color: #c9d6ee; margin: 20px 0 30px; max-width: 580px; line-height: 1.65; }
+  .lp-hero .cta-row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .lp-hero .btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+  .lp-hero .trust { margin-top: 20px; font-size: 13.5px; color: #93a9cf; }
+  .lp-hero .trust a { color: #fff; }
+  .trade-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 34px 28px 30px;
+    max-width: 1240px; margin: 0 auto; }
+  .trade-chips span { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18);
+    color: #dfe8f7; font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 999px; }
+
+  .mini-bill { background: #fff; color: var(--ink); border-radius: 16px; padding: 28px;
+    box-shadow: 0 30px 70px rgba(2, 12, 40, .5); }
+  .mini-bill .mb-brand { font-size: 23px; font-weight: 800; color: var(--navy-dark); }
+  .mini-bill .mb-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .mini-bill .mb-head { display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2.5px solid var(--navy); padding-bottom: 10px; margin-bottom: 12px; }
+  .mini-bill .mb-type { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--orange); }
+  .mini-bill .mb-paid { background: var(--green-soft); color: var(--green); font-size: 11px;
+    font-weight: 800; padding: 4px 12px; border-radius: 999px; }
+  .mini-bill .mb-row { display: flex; justify-content: space-between; font-size: 13.5px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .mini-bill .mb-row .d small { display: block; color: var(--muted); font-size: 11.5px; }
+  .mini-bill .mb-total { display: flex; justify-content: space-between; font-size: 17px; font-weight: 800; padding-top: 12px; }
+  .mini-bill .mb-foot { margin-top: 12px; font-size: 11px; color: var(--muted); text-align: center; }
+
+  .lp-section { max-width: 1240px; margin: 0 auto; padding: 72px 28px; }
+  .lp-section h2 { font-size: 33px; letter-spacing: -.5px; }
+  .lp-section .lead { color: var(--muted); font-size: 17px; margin: 12px 0 34px; max-width: 760px; line-height: 1.65; }
+  .cat-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
+  .cat-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px;
+    box-shadow: var(--shadow); transition: transform .15s, box-shadow .15s; }
+  .cat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+  .cat-card .ic { font-size: 26px; }
+  .cat-card h3 { font-size: 15px; margin: 10px 0 4px; }
+  .cat-card p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+
+  .lp-steps { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .lp-step .n { width: 40px; height: 40px; border-radius: 11px; background: var(--orange-soft);
+    color: var(--orange); font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .lp-step h3 { font-size: var(--fs-md); margin: 14px 0 6px; }
+  .lp-step p { color: var(--muted); font-size: var(--fs-sm); margin: 0; line-height: 1.6; }
+
+  .feat-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .feat { display: flex; gap: 14px; align-items: flex-start; background: #fff; border: 1px solid var(--line);
+    border-radius: 13px; padding: 18px; }
+  .feat .ic { font-size: 22px; line-height: 1.2; }
+  .feat b { display: block; margin-bottom: 3px; font-size: 14.5px; }
+  .feat span { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+
+  .lp-price { text-align: center; max-width: 780px; margin: 0 auto; }
+  .lp-price .big { font-size: 52px; font-weight: 900; color: var(--navy-dark); letter-spacing: -1.5px; }
+  .lp-final { background: var(--orange-soft); border-radius: 20px; text-align: center; padding: 62px 28px; margin: 24px auto 70px; max-width: 1240px; }
+  .lp-final h2 { font-size: 34px; }
+  .lp-footer { text-align: center; padding: 30px; color: var(--muted); font-size: var(--fs-sm); border-top: 1px solid var(--line); }
+
+  @media (max-width: 980px) {
+    .lp-hero .inner { grid-template-columns: 1fr; padding: 56px 18px 0; }
+    .lp-hero h1 { font-size: 34px; }
+    .lp-section { padding: 48px 18px; }
+    .lp-section h2 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="lp-hero">
+  <div class="inner">
+    <div>
+      <img src="/assets/logo.png" alt="PakkaBill — Har Payment Ka Pakka Bill." style="width:220px;background:#fff;border-radius:12px;padding:7px">
+      <h1 style="margin-top:26px">Har payment ka <em>pakka bill.</em></h1>
+      <p class="sub">The billing platform for <b>every shop, service and trade in India</b> —
+        food stalls and kirana stores, salons and clinics, repair services and coaching classes,
+        events, transport and farming. Record the payment, and hand your customer a
+        professional paid bill with <b>your brand on top</b> — not ours.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary btn-lg" href="/signup.html">Create your free account</a>
+        <a class="btn btn-ghost btn-lg" href="/samples/sample-laptop-repair-bill.pdf" target="_blank">See a sample bill</a>
+      </div>
+      <div class="trust">Already billing with us? <a href="/login.html"><b>Log in</b></a> ·
+        Verified once with your PAN &amp; phone · GSTIN optional · No subscription, no setup fee</div>
+    </div>
+
+    <div class="mini-bill" role="img" aria-label="Sample paid bill: your brand name at the top, service and parts line items, total paid">
+      <div class="mb-head">
+        <div>
+          <div class="mb-brand">Your Business Name</div>
+          <div class="mb-sub">Your brand is the biggest thing on the bill</div>
+        </div>
+        <div class="mb-paid">PAID</div>
+      </div>
+      <div class="mb-type">PAID BILL · PB-2026-1042</div>
+      <div class="mb-row"><div class="d">Service / work done<small>as per your trade — labour, visit, job</small></div><div>₹1,500</div></div>
+      <div class="mb-row"><div class="d">Parts / materials / goods<small>whatever you supplied</small></div><div>₹2,000</div></div>
+      <div class="mb-row"><div class="d">Delivery / home visit<small>optional line</small></div><div>₹200</div></div>
+      <div class="mb-total"><div>Total received</div><div>₹3,700</div></div>
+      <div class="mb-foot">Paid · QR verified · Share on WhatsApp in one tap · Har Payment Ka Pakka Bill.</div>
+    </div>
+  </div>
+  <div class="trade-chips" aria-label="Trades we serve">
+    <span>🍚 Food &amp; tiffin</span><span>🥬 Fruit &amp; vegetables</span><span>🐟 Fish &amp; meat</span>
+    <span>🛒 Kirana &amp; grocery</span><span>💈 Barber &amp; salon</span><span>💊 Medical &amp; pharmacy</span>
+    <span>🔧 Repair &amp; services</span><span>🛞 Tyre &amp; automobile</span><span>🧵 Tailoring &amp; laundry</span>
+    <span>🏠 Home services</span><span>🏗️ Construction &amp; trades</span><span>📚 Education &amp; coaching</span>
+    <span>💼 Professional services</span><span>🎉 Events &amp; ceremonies</span><span>🚚 Transport &amp; delivery</span>
+    <span>🌾 Agriculture &amp; farming</span><span>🪔 Traditional services</span>
+  </div>
+</header>
+
+<section class="lp-section">
+  <h2>Whatever you sell, PakkaBill speaks your language</h2>
+  <p class="lead">Pick your trade during setup and get <b>ready-made service options with editable prices</b> —
+    no typing the same thing again and again. 18 categories, 132 specialisations, 422 common items —
+    and free entry for everything else.</p>
+  <div class="cat-grid">
+    <div class="cat-card"><div class="ic">🍚</div><h3>Food &amp; Beverage</h3><p>Chaat stalls, tea &amp; juice corners, tiffin &amp; home meals, catering, sweets, bakeries, restaurants.</p></div>
+    <div class="cat-card"><div class="ic">🥬</div><h3>Fresh Produce &amp; Daily Needs</h3><p>Fruit &amp; vegetable stalls, fish &amp; seafood, chicken &amp; mutton, dairy, kirana, chakki.</p></div>
+    <div class="cat-card"><div class="ic">🛒</div><h3>Shops &amp; Retail</h3><p>Hardware, electricals, sanitaryware, mobile &amp; computers, garments, jewellery, books, gifts.</p></div>
+    <div class="cat-card"><div class="ic">💈</div><h3>Personal Care &amp; Grooming</h3><p>Barber shops, beauty parlours, spa &amp; massage, mehndi, nail &amp; tattoo studios.</p></div>
+    <div class="cat-card"><div class="ic">💊</div><h3>Medical &amp; Health</h3><p>Clinics, dental, pathology, pharmacies, optical, ayurvedic, home nursing, physiotherapy.</p></div>
+    <div class="cat-card"><div class="ic">🧘</div><h3>Fitness &amp; Wellness</h3><p>Gyms, yoga classes, sports coaching, diet &amp; nutrition consulting.</p></div>
+    <div class="cat-card"><div class="ic">🔧</div><h3>Repair &amp; Technical</h3><p>Mobile &amp; laptop, appliances, AC &amp; RO, electrician, plumber, carpenter, watch, cobbler, locksmith.</p></div>
+    <div class="cat-card"><div class="ic">🛞</div><h3>Automobile &amp; Two-Wheeler</h3><p>Tyre services, puncture, bike &amp; scooter, car workshop, detailing, driving school.</p></div>
+    <div class="cat-card"><div class="ic">🧵</div><h3>Clothing, Textiles &amp; Laundry</h3><p>Tailors, boutiques, embroidery, laundry &amp; dry cleaning, dyeing, fabric shops.</p></div>
+    <div class="cat-card"><div class="ic">🏠</div><h3>Home &amp; Household</h3><p>Cleaning, pest control, interiors, renovation, gardening, domestic help, home cooks.</p></div>
+    <div class="cat-card"><div class="ic">🏗️</div><h3>Construction &amp; Skilled Trades</h3><p>Masons, painting, waterproofing, tiles &amp; marble, false ceiling, welding, glass &amp; aluminium.</p></div>
+    <div class="cat-card"><div class="ic">📚</div><h3>Education &amp; Training</h3><p>Tuition, competitive exams, computer &amp; language classes, music, dance, art, vocational.</p></div>
+    <div class="cat-card"><div class="ic">💼</div><h3>Professional &amp; Business</h3><p>Accounting, legal &amp; documentation, property, insurance, photography, printing, digital services.</p></div>
+    <div class="cat-card"><div class="ic">🎉</div><h3>Events &amp; Ceremonies</h3><p>Event planners, tent house &amp; decoration, DJ &amp; sound, wedding services, invitations.</p></div>
+    <div class="cat-card"><div class="ic">🚚</div><h3>Transport &amp; Logistics</h3><p>Taxi &amp; auto, school transport, tempo &amp; goods, delivery &amp; courier, packers &amp; movers.</p></div>
+    <div class="cat-card"><div class="ic">🌾</div><h3>Agriculture &amp; Farming</h3><p>Seeds &amp; fertilizers, farm equipment, produce sales, poultry, dairy, veterinary, nursery.</p></div>
+    <div class="cat-card"><div class="ic">🪔</div><h3>Traditional &amp; Community</h3><p>Puja &amp; ceremony services, jyotish &amp; vastu guidance, heritage crafts.</p></div>
+    <div class="cat-card"><div class="ic">✨</div><h3>…and your trade</h3><p>Not listed? Add your own items in seconds — every business is welcome here.</p></div>
+  </div>
+</section>
+
+<section class="lp-section" style="padding-top:0">
+  <h2>Three steps. That's the whole workflow.</h2>
+  <div class="lp-steps" style="margin-top:28px">
+    <div class="s-card lp-step"><div class="n">1</div><h3>Record the payment</h3>
+      <p>Money in hand, UPI, card or bank transfer. The customer's name and phone is all we ask of them.</p></div>
+    <div class="s-card lp-step"><div class="n">2</div><h3>Add what you sold</h3>
+      <p>Pick from your saved items or type it fresh — work, parts, quantities, an optional discount.</p></div>
+    <div class="s-card lp-step"><div class="n">3</div><h3>Share the bill</h3>
+      <p>A professional A4 PDF with your brand, a PAID stamp and a QR code to prove it's genuine —
+        shared on WhatsApp, Telegram, Instagram or email in one tap.</p></div>
+  </div>
+</section>
+
+<section class="lp-section" style="padding-top:0">
+  <h2>Everything a small business needs. Nothing it doesn't.</h2>
+  <div class="feat-grid" style="margin-top:28px">
+    <div class="feat"><div class="ic">🧾</div><div><b>Bills only after payment</b><span>No unpaid bills, no chasing — what's paid is documented.</span></div></div>
+    <div class="feat"><div class="ic">🏷️</div><div><b>Your brand, front and centre</b><span>Customers remember you, not the software.</span></div></div>
+    <div class="feat"><div class="ic">📲</div><div><b>Share anywhere</b><span>WhatsApp, Telegram, Instagram DM or email — with a real PDF attached.</span></div></div>
+    <div class="feat"><div class="ic">🔒</div><div><b>QR-verified documents</b><span>Every bill carries a QR code any customer can scan to confirm it's genuine.</span></div></div>
+    <div class="feat"><div class="ic">📍</div><div><b>Where the sale happened</b><span>Your shop or your customer's street — recorded on every bill.</span></div></div>
+    <div class="feat"><div class="ic">📊</div><div><b>Know your business</b><span>Weekly, monthly and yearly sales and expenses — clearly, without an accountant.</span></div></div>
+    <div class="feat"><div class="ic">🗂️</div><div><b>Your items, remembered</b><span>Save your regular services once — pick them from a dropdown forever after.</span></div></div>
+    <div class="feat"><div class="ic">📝</div><div><b>Estimates for bigger jobs</b><span>Send a quotation first — no fee until the money comes in.</span></div></div>
+    <div class="feat"><div class="ic">📱</div><div><b>Works on any phone</b><span>No app store, no installation — it just works in your browser.</span></div></div>
+  </div>
+</section>
+
+<section class="lp-section" style="padding-top:0">
+  <div class="lp-price">
+    <h2>Simple pricing, in plain words</h2>
+    <div class="big" style="margin:20px 0">2% · 3%</div>
+    <p class="lead" style="margin:0 auto">A small service fee on each bill — <b>2% on bills of ₹1,000 and above,
+      3% below</b>. It is borne by you, never added to your customer's bill. No subscription, no setup
+      cost, no hidden charges. You always see the exact fee before the bill is generated.</p>
+  </div>
+</section>
+
+<div class="lp-final">
+  <h2>Your work deserves a pakka bill.</h2>
+  <p class="lead" style="margin:12px auto 28px">Join the businesses that bill in minutes, look credible to every
+    customer, and always know how they are doing.</p>
+  <a class="btn btn-primary btn-lg" href="/signup.html">Create your free account</a>
+</div>
+
+<footer class="lp-footer">
+  <img src="/assets/logo.png" alt="PakkaBill" style="width:140px;background:#fff;border-radius:10px;padding:4px">
+  <div style="margin-top:12px">PakkaBill — Har Payment Ka Pakka Bill. · For every shop, service and trade.</div>
+  <div style="margin-top:8px"><a href="/legal.html">Privacy &amp; Terms</a> · <a href="/login.html">Log in</a></div>
+</footer>
+
+</body>
+</html>

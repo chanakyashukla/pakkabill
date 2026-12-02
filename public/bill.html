@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document — PakkaBill</title>
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="topbar no-print">
+  <div class="logo">
+    <img class="logo-img" src="/assets/logo.png" alt="PakkaBill">
+    <div class="logo-tag">Har Payment Ka Pakka Bill.</div>
+  </div>
+  <div class="who">
+    <button class="btn-amber btn-sm" id="share-btn">Share</button>
+    <a class="btn-amber btn-sm" id="dl-pdf" href="#" style="text-decoration:none">Download PDF (DT-01)</a>
+    <button class="btn-amber btn-sm" onclick="window.print()">Print</button>
+    <button class="btn-ghost btn-sm" style="color:#fff;border-color:#ffffff55" onclick="history.back()">Back</button>
+  </div>
+</div>
+
+<div class="bill-sheet" id="sheet">
+  <div class="bill-head">
+    <div>
+      <!-- The seller's brand is the hero of the document -->
+      <div class="bill-brand" id="b-brand">…</div>
+      <div class="bill-enterprise" id="b-enterprise"></div>
+      <div class="bill-seller-meta" id="b-meta"></div>
+    </div>
+    <div class="bill-doc">
+      <div class="type" id="b-type">PAID BILL</div>
+      <div class="no" id="b-no"></div>
+      <div class="no" id="b-date"></div>
+      <div class="paid-stamp">PAID</div>
+    </div>
+  </div>
+
+  <div class="bill-parties">
+    <div>
+      <div class="k">Billed to</div>
+      <div id="b-cust"></div>
+    </div>
+    <div style="text-align:right">
+      <div class="k">Point of sale / service</div>
+      <div id="b-loc"></div>
+      <div class="k" style="margin-top:8px">Payment mode</div>
+      <div id="b-mode"></div>
+    </div>
+  </div>
+
+  <table class="bill-items">
+    <thead><tr><th>#</th><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
+    <tbody id="b-items"></tbody>
+  </table>
+
+  <div class="bill-totals" id="b-totals"></div>
+
+  <div class="bill-foot" id="b-foot"></div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+const TYPE_LABEL = {
+  bill: 'PAID BILL', invoice: 'PAID INVOICE', receipt: 'PAYMENT RECEIPT',
+  quotation: 'QUOTATION / ESTIMATE',
+};
+
+/* ------------------------------------------------------------- share modal */
+function openShare(doc) {
+  const pdfUrl = `/api/document/pdf?id=${doc.id}&download=1`;
+  const amount = doc.advanceReceived ?? doc.total;
+  const verifyUrl = doc.verifyId ? `${location.origin}/verify/${doc.verifyId}` : '';
+  const msg = `${doc.seller.brandName} — ${doc.isQuotation ? 'Estimate' : 'Paid bill'} ${doc.docNo} for ₹${Number(amount).toLocaleString('en-IN')}.` +
+    (verifyUrl ? ` Verify it here: ${verifyUrl}` : '');
+  const downloadPdf = () => {
+    const a = document.createElement('a');
+    a.href = pdfUrl; a.download = '';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  const backdrop = document.createElement('div');
+  backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:90;display:flex;align-items:center;justify-content:center;padding:18px';
+  backdrop.innerHTML = `
+    <div style="background:#fff;border-radius:14px;max-width:460px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3)" role="dialog" aria-label="Share this bill">
+      <h3 style="margin:0 0 6px;font-size:18px">Share this bill</h3>
+      <p style="margin:0 0 16px;color:#5c6f65;font-size:13.5px">
+        The bill PDF will be downloaded first — attach it in the app you share to.</p>
+      <button class="btn" id="sh-native" style="width:100%;margin-bottom:10px;display:none">📲 Share via apps (WhatsApp, Instagram, Telegram, Gmail…)</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn" id="sh-whatsapp" style="background:#1e8e4e;border-color:#1e8e4e">WhatsApp</button>
+        <button class="btn" id="sh-telegram" style="background:#229ed5;border-color:#229ed5">Telegram</button>
+        <button class="btn" id="sh-email" style="grid-column:1/-1">Email to one or more addresses</button>
+        <button class="btn btn-ghost" id="sh-copy" style="grid-column:1/-1">Copy message &amp; verification link</button>
+      </div>
+      <div id="sh-email-box" style="display:none;margin-top:12px">
+        <label style="font-size:12.5px;font-weight:600">Email addresses (separate with commas)</label>
+        <input id="sh-emails" placeholder="raja@example.com, meena@example.com" style="margin:6px 0">
+        <button class="btn" id="sh-send-email" style="width:100%">Open email draft with these recipients</button>
+        <div style="font-size:11.5px;color:#64748b;margin-top:6px">
+          This opens your mail app with a draft — PakkaBill does not send the email itself.
+          The PDF downloads now; attach it to the draft before sending.</div>
+      </div>
+      <div id="sh-note" style="margin-top:12px;font-size:12.5px;color:#1e8e4e;font-weight:600"></div>
+      <button class="btn btn-ghost" id="sh-close" style="width:100%;margin-top:14px">Close</button>
+    </div>`;
+  document.body.appendChild(backdrop);
+  const note = (t) => { backdrop.querySelector('#sh-note').textContent = t; };
+
+  // native share with the real file where supported (mobile: WhatsApp/Insta/Telegram/Gmail sheet)
+  if (navigator.canShare) {
+    fetch(pdfUrl).then((r) => r.blob()).then(async (blob) => {
+      const file = new File([blob], `PakkaBill-${doc.docNo}.pdf`, { type: 'application/pdf' });
+      if (navigator.canShare({ files: [file] })) {
+        const btn = backdrop.querySelector('#sh-native');
+        btn.style.display = '';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.share({ files: [file], title: `Bill ${doc.docNo}`, text: msg });
+            note('Shared ✓');
+          } catch { /* user cancelled */ }
+        });
+      }
+    }).catch(() => {});
+  }
+
+  backdrop.querySelector('#sh-whatsapp').addEventListener('click', () => {
+    downloadPdf();
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    note('PDF downloaded — attach it in WhatsApp.');
+  });
+  backdrop.querySelector('#sh-telegram').addEventListener('click', () => {
+    downloadPdf();
+    window.open('https://t.me/share/url?url=' + encodeURIComponent(verifyUrl || location.href) + '&text=' + encodeURIComponent(msg), '_blank');
+    note('PDF downloaded — attach it in Telegram.');
+  });
+  backdrop.querySelector('#sh-email').addEventListener('click', () => {
+    const box = backdrop.querySelector('#sh-email-box');
+    box.style.display = box.style.display === 'none' ? '' : 'none';
+  });
+  backdrop.querySelector('#sh-send-email').addEventListener('click', () => {
+    const to = backdrop.querySelector('#sh-emails').value.split(',').map((s) => s.trim()).filter(Boolean);
+    if (!to.length) { note('Enter at least one email address'); return; }
+    downloadPdf();
+    const subject = `${doc.isQuotation ? 'Estimate' : 'Bill'} ${doc.docNo} — ${doc.seller.brandName}`;
+    const body = msg + '\n\n(The bill PDF has been downloaded — please attach it to this email.)';
+    window.location.href = `mailto:${encodeURIComponent(to.join(','))}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    note('Email opened — attach the downloaded PDF.');
+  });
+  backdrop.querySelector('#sh-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(msg); note('Message copied ✓'); }
+    catch { note('Copy not available in this browser'); }
+  });
+  backdrop.querySelector('#sh-close').addEventListener('click', () => backdrop.remove());
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+}
+
+(async () => {
+  const id = new URLSearchParams(location.search).get('id');
+  let d;
+  try { d = await api('/api/document?id=' + encodeURIComponent(id)); }
+  catch (ex) {
+    document.getElementById('sheet').innerHTML =
+      `<div class="badge no">Could not load document: ${esc(ex.message)}</div>`;
+    return;
+  }
+  document.getElementById('share-btn').addEventListener('click', () => openShare({ ...d, id }));
+  document.title = d.docNo + ' — ' + d.seller.brandName;
+  document.getElementById('dl-pdf').href = '/api/document/pdf?id=' + encodeURIComponent(id) + '&download=1';
+  const isEstimate = d.isQuotation && !(Number(d.advanceReceived) > 0);
+  document.getElementById('b-brand').textContent = d.seller.brandName;
+  document.getElementById('b-enterprise').textContent = d.seller.enterpriseName;
+  document.getElementById('b-meta').innerHTML =
+    `Owner: ${esc(d.seller.ownerName)} · PAN: <b>${esc(d.seller.pan)}</b> · Phone: ${esc(d.seller.phone)}<br>` +
+    `Point of sale: ${esc(d.location.label || '—')} — PIN ${esc(d.location.pin || '—')}` +
+    (d.location.lat ? ` · GPS ${esc(d.location.lat)}` : '');
+  document.getElementById('b-type').textContent = isEstimate
+    ? 'QUOTATION / ESTIMATE' : (TYPE_LABEL[d.docType] || 'DOCUMENT');
+  document.getElementById('b-no').textContent = 'No. ' + d.docNo;
+  document.getElementById('b-date').textContent = new Date(d.createdAt || d.paidAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  if (isEstimate) document.querySelector('.paid-stamp').style.display = 'none';
+
+  document.getElementById('b-cust').innerHTML =
+    `<b>${esc(d.customer.name)}</b><br>Phone: ${esc(d.customer.phone)}` +
+    (d.customer.email ? `<br>Email: ${esc(d.customer.email)}` : '') +
+    (d.customer.address ? `<br>${esc(d.customer.address)}` : '') +
+    `<div class="muted" style="margin-top:4px">Customer location is never collected.</div>`;
+  document.getElementById('b-loc').innerHTML =
+    `${esc(d.location.label || '—')}<br><span class="muted">PIN ${esc(d.location.pin || '—')}${d.location.lat ? ' · GPS ' + esc(String(d.location.lat)) : ''}</span>`;
+  document.getElementById('b-mode').textContent = d.paymentMode;
+
+  document.getElementById('b-items').innerHTML = d.items.map((it, i) => `
+    <tr>
+      <td>${i + 1}</td><td>${esc(it.desc)}</td>
+      <td style="text-align:right">${it.qty}</td>
+      <td style="text-align:right">${money(it.rate)}</td>
+      <td style="text-align:right"><b>${money(it.qty * it.rate)}</b></td>
+    </tr>`).join('');
+
+  const received = isEstimate ? 0 : (d.advanceReceived ?? d.total);
+  let totals = isEstimate
+    ? `<div class="line grand"><span>Estimated total</span><span>${money(d.total)}</span></div>`
+    : `<div class="line"><span>Total</span><span>${money(d.total)}</span></div>`;
+  if (!isEstimate && d.advanceReceived && d.advanceReceived !== d.total) {
+    totals += `
+      <div class="line"><span>Advance received (PAID)</span><span>${money(d.advanceReceived)}</span></div>
+      <div class="line muted"><span>Balance</span><span>${money(d.total - d.advanceReceived)}</span></div>
+      <div class="line grand"><span>Amount received</span><span>${money(received)}</span></div>`;
+  } else if (!isEstimate) {
+    totals += `<div class="line grand"><span>Amount received (PAID)</span><span>${money(received)}</span></div>`;
+  }
+  document.getElementById('b-totals').innerHTML = totals;
+  document.getElementById('b-foot').innerHTML =
+    (isEstimate
+      ? `<b>This is an estimate</b> — not a bill and not proof of payment. A paid bill/receipt is ` +
+        `generated by PakkaBill only when a payment is received.<br>`
+      : `<b>Amount in words:</b> ${esc(inWords(received))}<br>`) +
+    `No GST charged — this seller is below the GST registration threshold (₹40L goods / ₹20L services). ` +
+    `GSTIN: — (optional) · PAN is the verified identity.<br>` +
+    (!isEstimate && d.advanceReceived && d.advanceReceived !== d.total
+      ? `<b>Balance note:</b> a paid receipt will be generated when the balance payment is received.<br>` : '') +
+    `<b>Generated by PakkaBill</b> — Har Payment Ka Pakka Bill. · ` +
+    `Document ${esc(d.docNo)} · Verification ID ${esc(d.verifyId || '—')}`;
+})();
+</script>
+</body>
+</html>

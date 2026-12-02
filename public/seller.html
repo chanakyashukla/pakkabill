@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seller Dashboard — PakkaBill</title>
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="app">
+  <!-- ------------------------------------------------------- sidebar -->
+  <aside class="app-side">
+    <div class="side-brand">
+      <img src="/assets/logo.png" alt="PakkaBill">
+      <div><div class="t">PakkaBill</div><div class="s">Har Payment Ka Pakka Bill.</div></div>
+    </div>
+    <nav class="side-nav" id="side-nav" aria-label="Seller navigation">
+      <a class="nav-item active" href="#dashboard"><span class="ic">▦</span>Dashboard</a>
+      <a class="nav-item" href="#create-bill"><span class="ic">₨</span>Create Bill</a>
+      <a class="nav-item" href="#transactions"><span class="ic">⇄</span>Transactions</a>
+      <a class="nav-item" href="#documents"><span class="ic">▤</span>Documents</a>
+      <a class="nav-item" href="#quotations"><span class="ic">✎</span>Quotations</a>
+      <div class="side-group">Business</div>
+      <a class="nav-item" href="#customers"><span class="ic">☺</span>Customers</a>
+      <a class="nav-item" href="#products"><span class="ic">☰</span>Products &amp; Services</a>
+      <a class="nav-item" href="#expenses"><span class="ic">₹</span>Business Expenses</a>
+      <a class="nav-item" href="#analytics"><span class="ic">◔</span>Business Analytics</a>
+      <div class="side-group">Account</div>
+      <a class="nav-item" href="#profile"><span class="ic">▣</span>Business Profile</a>
+      <a class="nav-item" href="#locations"><span class="ic">◉</span>Locations</a>
+      <a class="nav-item" href="#security"><span class="ic">⛨</span>Account &amp; Security</a>
+      <a class="nav-item" href="#support"><span class="ic">✉</span>Support</a>
+    </nav>
+    <div class="side-foot">PakkaBill — documentation platform.<br>Seller documents are generated here.</div>
+  </aside>
+
+  <!-- ------------------------------------------------------- main -->
+  <div class="app-main">
+    <header class="topbar2">
+      <h1 id="page-title" style="font-size:var(--fs-lg)">Dashboard</h1>
+      <div class="who">
+        <span class="seller-name" id="who-name"></span>
+        <span id="who-status" class="badge neutral"></span>
+        <button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============================================ DASHBOARD -->
+      <section class="section active" id="sec-dashboard" aria-label="Dashboard">
+        <div class="section-head">
+          <div><h1>Business overview</h1>
+            <div class="sub">How your business is doing — based on records in PakkaBill.</div></div>
+          <div class="actions">
+            <button class="btn btn-primary" data-goto="create-bill">＋ Create Bill</button>
+            <button class="btn btn-ghost" data-goto="quotations">New estimate</button>
+          </div>
+        </div>
+        <div class="alert info" id="status-notice" style="display:none"></div>
+        <div class="s-grid" id="stat-grid"></div>
+
+        <div class="s-grid-2" style="margin-top:18px">
+          <div class="s-card">
+            <h2>Recent transactions</h2>
+            <div class="card-sub">Your latest recorded payments.</div>
+            <div class="table-scroll"><table class="s-table">
+              <thead><tr><th>Document</th><th>Customer</th><th class="num">Amount</th><th>Status</th></tr></thead>
+              <tbody id="recent-tx"></tbody>
+            </table></div>
+          </div>
+          <div class="s-card">
+            <h2>Estimated operating surplus</h2>
+            <div class="card-sub">An estimate based on information recorded in PakkaBill — not verified accounting profit.</div>
+            <dl class="kv" id="profit-mini"></dl>
+            <div style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-goto="analytics">Open full analysis →</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================ CREATE BILL -->
+      <section class="section" id="sec-create-bill" aria-label="Create Bill">
+        <div class="section-head">
+          <div><h1>Create Bill</h1>
+            <div class="sub">Documents are generated only after the payment is received (paid-only rule).</div></div>
+        </div>
+        <div class="alert no" id="bill-notice" style="display:none">
+          ⏳ <b>Billing is locked</b> — your account is waiting for approval. Our team is
+          cross-checking your details and documents; bills unlock the moment you are verified.
+        </div>
+        <div class="alert info">PakkaBill's platform fee is the platform's service charge — it is <b>not GST or any government tax</b>, is borne by the seller, and is kept in your fee ledger.</div>
+
+        <div class="s-card">
+          <h2>1 · Document &amp; payment</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="doc-type">Document type</label>
+              <select id="doc-type">
+                <option value="sales_bill">Sales Bill — instant job / counter sale (paid)</option>
+                <option value="payment_receipt">Payment Receipt — compact confirmation (paid)</option>
+                <option value="advance_payment_receipt">Advance Payment Receipt — part of a project payment</option>
+                <option value="quotation">Quotation / Estimate — before payment (no fee)</option>
+                <option value="tax_invoice" id="opt-tax-invoice" disabled>Tax Invoice — requires GST registration</option>
+              </select>
+              <div class="hint" id="doc-type-hint"></div>
+            </div>
+            <div class="field">
+              <label for="pay-mode">Payment method</label>
+              <select id="pay-mode"><option>UPI</option><option>Cash</option><option>Card</option><option>Bank Transfer</option></select>
+            </div>
+            <div class="field">
+              <label for="pay-basis">Payment confirmation</label>
+              <select id="pay-basis">
+                <option value="seller_confirmed">Recorded and confirmed by me (seller)</option>
+                <option value="gateway_verified">Verified via payment gateway reference</option>
+              </select>
+              <div class="hint">Be accurate — documents state which one applies.</div>
+            </div>
+            <div class="field">
+              <label for="pay-ref">Transaction reference (optional)</label>
+              <input id="pay-ref" placeholder="e.g. UPI/4172938471">
+            </div>
+          </div>
+        </div>
+
+        <div class="s-card">
+          <h2>2 · Customer</h2>
+          <div class="card-sub">Only name and phone are required — the rest is optional.</div>
+          <div class="form-grid">
+            <div class="field"><label for="c-name">Customer name *</label><input id="c-name" required></div>
+            <div class="field"><label for="c-phone">Phone *</label><input id="c-phone" placeholder="+91 ..." required></div>
+            <div class="field"><label for="c-email">Email (optional)</label><input id="c-email" type="email"></div>
+            <div class="field"><label for="c-address">Address (optional)</label><input id="c-address"></div>
+          </div>
+        </div>
+
+        <div class="s-card">
+          <h2>3 · Items / services</h2>
+          <div class="table-scroll"><table class="s-table" id="items-table">
+            <thead><tr><th style="width:40%">Description</th><th class="num" style="width:10%">Qty</th>
+              <th class="num" style="width:15%">Rate (₹)</th><th class="num" style="width:12%">Disc. %</th>
+              <th class="num" style="width:15%">Amount</th><th style="width:8%"></th></tr></thead>
+            <tbody id="items-body"></tbody>
+          </table></div>
+          <datalist id="catalog-list"></datalist>
+          <div class="form-actions">
+            <button class="btn btn-ghost btn-sm" id="add-item">＋ Add line item</button>
+            <label style="display:flex;gap:8px;align-items:center;font-size:var(--fs-sm);font-weight:500">
+              <input type="checkbox" id="save-new-items" style="width:18px;min-height:18px" aria-label="Save new items to my Products and Services">
+              Save new items to my Products &amp; Services
+            </label>
+          </div>
+          <div class="s-grid-2" style="margin-top:18px">
+            <div>
+              <div class="form-grid" id="amount-fields">
+                <div class="field"><label for="view-subtotal">Original subtotal</label><input id="view-subtotal" readonly tabindex="-1"></div>
+                <div class="field"><label for="disc-amount">Discount (₹)</label>
+                  <input id="disc-amount" inputmode="decimal" placeholder="0.00" aria-describedby="disc-hint">
+                  <div class="hint" id="disc-hint">Type an amount or a percentage — the other updates automatically.</div></div>
+                <div class="field"><label for="disc-pct">Discount (%)</label>
+                  <input id="disc-pct" inputmode="decimal" placeholder="0"></div>
+                <div class="field" id="wrap-total"><label for="view-total">Transaction total</label><input id="view-total" readonly tabindex="-1"></div>
+                <div class="field" id="wrap-advance" style="display:none">
+                  <label for="advance">Amount actually received (₹) *</label>
+                  <input id="advance" inputmode="decimal" placeholder="e.g. 15000">
+                  <div class="hint" id="advance-hint"></div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="alert ok" id="fee-preview" style="margin:0"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="s-card">
+          <h2>4 · Sale / service location</h2>
+          <div class="card-sub">Where the sale or service happened — this can differ from your registered business address.</div>
+          <div class="form-grid">
+            <div class="field" style="justify-content:flex-end">
+              <button class="btn btn-ghost" id="gps-btn">📍 Fetch GPS location</button>
+            </div>
+            <div class="field"><label for="loc-label">Locality / area</label><input id="loc-label" placeholder="e.g. Lajpat Nagar, New Delhi"></div>
+            <div class="field"><label for="loc-pin">PIN code</label><input id="loc-pin" inputmode="numeric" maxlength="6" placeholder="e.g. 110024"></div>
+          </div>
+        </div>
+
+        <div class="s-card">
+          <h2>5 · Confirm</h2>
+          <div class="alert no" id="form-error" style="display:none"></div>
+          <div class="form-actions">
+            <button class="btn btn-primary btn-lg" id="generate-btn">Payment received → Generate document</button>
+            <button class="btn btn-ghost btn-lg" id="reset-btn">Clear form</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================ TRANSACTIONS -->
+      <section class="section" id="sec-transactions" aria-label="Transactions">
+        <div class="section-head">
+          <div><h1>Transactions</h1><div class="sub">Every recorded payment — with the platform fee shown as a ledger item.</div></div>
+        </div>
+        <div class="s-card">
+          <div class="form-grid" style="margin-bottom:14px">
+            <div class="field"><label for="tx-search">Search (document no. / customer)</label><input id="tx-search" placeholder="Type to filter…"></div>
+            <div class="field"><label for="tx-type">Type</label>
+              <select id="tx-type"><option value="">All types</option><option value="sales_bill">Sales bills</option>
+              <option value="payment_receipt">Receipts</option><option value="advance_payment_receipt">Advance receipts</option>
+              <option value="quotation">Quotations</option></select></div>
+            <div class="field"><label for="tx-from">From</label><input id="tx-from" type="date"></div>
+            <div class="field"><label for="tx-to">To</label><input id="tx-to" type="date"></div>
+          </div>
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Document</th><th>Date</th><th>Type</th><th>Customer</th>
+              <th class="num">Amount</th><th class="num">Fee (ledger)</th><th>Payment</th></tr></thead>
+            <tbody id="tx-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ============================================ DOCUMENTS -->
+      <section class="section" id="sec-documents" aria-label="Documents">
+        <div class="section-head">
+          <div><h1>Documents</h1>
+            <div class="sub">Download, verify, review versions. Originals are never overwritten.</div></div>
+        </div>
+        <div class="s-card">
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Document</th><th>Date</th><th>Type</th><th>Customer</th><th class="num">Amount</th>
+              <th>Status</th><th>Version</th><th class="actions-cell">Actions</th></tr></thead>
+            <tbody id="docs-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ============================================ QUOTATIONS -->
+      <section class="section" id="sec-quotations" aria-label="Quotations">
+        <div class="section-head">
+          <div><h1>Quotations / Estimates</h1>
+            <div class="sub">Estimates are given before payment — no platform fee, no PAID stamp.</div></div>
+        </div>
+        <div class="s-card">
+          <h2>New estimate</h2>
+          <div class="form-grid">
+            <div class="field"><label for="q-name">Customer name *</label><input id="q-name"></div>
+            <div class="field"><label for="q-phone">Customer phone *</label><input id="q-phone"></div>
+            <div class="field"><label for="q-desc">Item / service *</label><input id="q-desc"></div>
+            <div class="field"><label for="q-qty">Qty</label><input id="q-qty" value="1" inputmode="decimal"></div>
+            <div class="field"><label for="q-rate">Rate (₹)</label><input id="q-rate" inputmode="decimal"></div>
+            <div class="field"><label for="q-validity">Validity (days)</label><input id="q-validity" value="7" inputmode="numeric"></div>
+            <div class="field"><label for="q-note">Note (optional)</label><input id="q-note" placeholder="e.g. Includes two site visits"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" id="q-create">Create estimate</button></div>
+        </div>
+        <div class="s-card">
+          <h2>Estimates</h2>
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Document</th><th>Date</th><th>Customer</th><th class="num">Estimated total</th>
+              <th>Status</th><th class="actions-cell">Actions</th></tr></thead>
+            <tbody id="q-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ============================================ CUSTOMERS -->
+      <section class="section" id="sec-customers" aria-label="Customers">
+        <div class="section-head">
+          <div><h1>Customers</h1><div class="sub">Derived from your documents — nothing extra is collected.</div></div>
+        </div>
+        <div class="s-card">
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Customer</th><th>Phone</th><th class="num">Documents</th><th class="num">Total business</th><th>Last transaction</th></tr></thead>
+            <tbody id="cust-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ============================================ PRODUCTS -->
+      <section class="section" id="sec-products" aria-label="Products and Services">
+        <div class="section-head">
+          <div><h1>Products &amp; Services</h1>
+            <div class="sub">Save what you sell — then pick it from a dropdown while billing instead of typing it again.</div></div>
+        </div>
+        <div class="s-card">
+          <h2>Add a product or service</h2>
+          <div class="form-grid">
+            <div class="field"><label for="p-name">Name *</label><input id="p-name" placeholder="e.g. Screen replacement — 15.6&quot; HD"></div>
+            <div class="field"><label for="p-kind">Type</label>
+              <select id="p-kind"><option value="service">Service / work</option><option value="goods">Goods / part</option></select></div>
+            <div class="field"><label for="p-rate">Usual rate (₹)</label><input id="p-rate" inputmode="decimal"></div>
+            <div class="field"><label for="p-note">Note (optional)</label><input id="p-note" placeholder="e.g. includes fitting"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" id="p-save">Save to my products</button></div>
+        </div>
+        <div class="s-card">
+          <h2>Saved products &amp; services</h2>
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Item / service</th><th>Type</th><th class="num">Usual rate</th><th class="num">Times billed</th><th class="actions-cell"></th></tr></thead>
+            <tbody id="prod-body"></tbody>
+          </table></div>
+          <h2 style="margin-top:22px">Recommended for your business</h2>
+          <div class="card-sub" id="prod-rec-sub">Common items for your business type — tap to save, edit the rate any time.</div>
+          <div id="prod-type-picker" style="display:none">
+            <div class="form-grid">
+              <div class="field"><label for="bt-cat">What kind of business do you run?</label>
+                <select id="bt-cat"></select></div>
+              <div class="field"><label for="bt-sub">Type of shop / service</label><select id="bt-sub"></select></div>
+              <div class="field"><label for="bt-leaf">Specialisation</label><select id="bt-leaf"></select></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary btn-sm" id="bt-save">Show my recommendations</button></div>
+          </div>
+          <div class="form-actions" id="prod-rec-actions" style="display:none">
+            <button class="btn btn-ghost btn-sm" id="prod-add-all">＋ Add all recommended items</button>
+          </div>
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Item / service</th><th>Type</th><th class="num">Suggested rate</th><th class="actions-cell"></th></tr></thead>
+            <tbody id="prod-recommended"></tbody>
+          </table></div>
+          <h2 style="margin-top:22px">Used in past bills — not saved yet</h2>
+          <div class="card-sub">One tap to add these to your saved list.</div>
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Item / service</th><th class="num">Times used</th><th class="num">Average rate</th><th class="actions-cell"></th></tr></thead>
+            <tbody id="prod-suggest"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ============================================ EXPENSES -->
+      <section class="section" id="sec-expenses" aria-label="Business Expenses">
+        <div class="section-head">
+          <div><h1>Business Expenses</h1>
+            <div class="sub">Recorded expenses improve your surplus estimate. Corrections are additive — history is kept.</div></div>
+        </div>
+        <div class="s-card">
+          <h2>Record an expense</h2>
+          <div class="form-grid">
+            <div class="field"><label for="e-date">Date</label><input id="e-date" type="date"></div>
+            <div class="field"><label for="e-category">Category</label>
+              <select id="e-category">
+                <option value="operating">Operating expense</option>
+                <option value="cost_of_goods">Cost of goods</option>
+                <option value="platform_fees">Platform fees</option>
+                <option value="loan_interest">Loan interest</option>
+                <option value="loan_principal">Loan principal</option>
+                <option value="capital">Capital purchase</option>
+                <option value="owner_withdrawal">Owner withdrawal</option>
+              </select></div>
+            <div class="field"><label for="e-amount">Amount (₹) *</label><input id="e-amount" inputmode="decimal"></div>
+            <div class="field"><label for="e-note">Description</label><input id="e-note" placeholder="e.g. Parts restock"></div>
+            <div class="field"><label for="e-ref">Reference (optional)</label><input id="e-ref" placeholder="e.g. Bill no. / UPI ref"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" id="e-save">Save expense</button></div>
+        </div>
+        <div class="s-card">
+          <h2>Recorded expenses</h2>
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Reference</th><th class="num">Amount</th></tr></thead>
+            <tbody id="exp-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ============================================ ANALYTICS -->
+      <section class="section" id="sec-analytics" aria-label="Business Analytics">
+        <div class="section-head">
+          <div><h1>Business Analytics</h1>
+            <div class="sub">Reporting-year view. Figures reflect records in PakkaBill only.</div></div>
+          <div class="actions">
+            <input id="an-from" type="date" style="width:150px" aria-label="From date">
+            <input id="an-to" type="date" style="width:150px" aria-label="To date">
+            <button class="btn btn-ghost" id="an-apply">Apply range</button>
+          </div>
+        </div>
+        <div class="s-card">
+          <h2>Monthly sales — <span id="an-year"></span></h2>
+          <div class="card-sub">Bars are scaled to your actual sales. Future months are shown as expected, not as performance.</div>
+          <div class="chart" id="an-chart"></div>
+        </div>
+        <div class="s-grid-2" style="margin-top:18px">
+          <div class="s-card">
+            <h2>Surplus estimate</h2>
+            <div class="card-sub">Based on information recorded in PakkaBill — not verified accounting profit.</div>
+            <dl class="kv" id="an-profit"></dl>
+          </div>
+          <div class="s-card">
+            <h2>Documents &amp; customers</h2>
+            <div class="table-scroll"><table class="s-table">
+              <thead><tr><th>Breakdown</th><th class="num">Count</th><th class="num">Value</th></tr></thead>
+              <tbody id="an-breakdown"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================ PROFILE -->
+      <section class="section" id="sec-profile" aria-label="Business Profile">
+        <div class="section-head">
+          <div><h1>Business Profile</h1>
+            <div class="sub">Your verified business identity — shown on your documents.</div></div>
+        </div>
+        <div class="s-card">
+          <dl class="kv" id="profile-kv"></dl>
+          <div class="alert info" style="margin-top:18px">
+            Verified identity details (PAN, registered contact) can only be changed through a
+            re-verification workflow — please raise a request in <b>Support</b>. Documents never show
+            your full PAN except statutory tax invoices.
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================ LOCATIONS -->
+      <section class="section" id="sec-locations" aria-label="Locations">
+        <div class="section-head">
+          <div><h1>Locations</h1>
+            <div class="sub">Where you work and where sales happen — only locality and PIN are recorded on documents.</div></div>
+        </div>
+        <div class="s-grid-2">
+          <div class="s-card">
+            <h2>Registered business location</h2>
+            <dl class="kv" id="loc-registered"></dl>
+          </div>
+          <div class="s-card">
+            <h2>Transaction locations</h2>
+            <div class="table-scroll"><table class="s-table">
+              <thead><tr><th>Locality</th><th>PIN</th><th class="num">Transactions</th></tr></thead>
+              <tbody id="loc-body"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================ SECURITY -->
+      <section class="section" id="sec-security" aria-label="Account and Security">
+        <div class="section-head">
+          <div><h1>Account &amp; Security</h1>
+            <div class="sub">Your account state and access. Your PIN is never visible to anyone — including admins.</div></div>
+        </div>
+        <div class="s-card">
+          <dl class="kv" id="sec-kv"></dl>
+          <div class="alert info" style="margin-top:18px">
+            Forgotten your PIN or need to change your registered mobile? Raise an
+            <b>Account recovery</b> request in Support — an administrator will verify your identity
+            against your existing verification record and issue a one-time activation credential.
+          </div>
+          <div id="kyc-request-card" class="alert no" style="display:none">
+            <b>Additional documents requested by the verification team</b>
+            <div id="kyc-request-note" class="muted" style="margin:6px 0"></div>
+            <div class="form-grid" style="margin-top:10px">
+              <div class="field"><label for="k-pan">New PAN document</label><input id="k-pan" type="file" accept="image/png,image/jpeg,image/webp,application/pdf"></div>
+              <div class="field"><label for="k-aadhaar">New Aadhaar document</label><input id="k-aadhaar" type="file" accept="image/png,image/jpeg,image/webp,application/pdf"></div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="k-submit" style="margin-top:10px">Submit requested documents</button>
+            <div id="k-ok" class="muted" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================ SUPPORT -->
+      <section class="section" id="sec-support" aria-label="Support">
+        <div class="section-head">
+          <div><h1>Support</h1>
+            <div class="sub">Questions, account recovery, verification disputes — we keep a record and respond here.</div></div>
+          <div class="actions"><button class="btn btn-primary" id="tour-start">▶ Take the guided tour</button></div>
+        </div>
+        <div class="s-card">
+          <h2>How PakkaBill works — what is where</h2>
+          <div class="card-sub">Everything in plain language. Tap a section name to open it.</div>
+          <div class="s-grid-2">
+            <div>
+              <dl class="kv">
+                <dt><a href="#dashboard">Dashboard</a></dt><dd>Your sales at a glance — week, month, year.</dd>
+                <dt><a href="#create-bill">Create Bill</a></dt><dd>Record a payment and generate the bill. The main button of the app.</dd>
+                <dt><a href="#products">Products &amp; Services</a></dt><dd>Save your regular items once; pick them from a dropdown while billing.</dd>
+                <dt><a href="#transactions">Transactions</a></dt><dd>Every payment you have recorded.</dd>
+                <dt><a href="#documents">Documents</a></dt><dd>Download PDFs, share QR verification, version history, cancellations.</dd>
+                <dt><a href="#quotations">Quotations</a></dt><dd>Estimates before payment — no fee until money comes in.</dd>
+              </dl>
+            </div>
+            <div>
+              <dl class="kv">
+                <dt><a href="#customers">Customers</a></dt><dd>Who buys from you — collected automatically.</dd>
+                <dt><a href="#expenses">Business Expenses</a></dt><dd>What you spend, in simple categories.</dd>
+                <dt><a href="#analytics">Business Analytics</a></dt><dd>Monthly charts and your estimated surplus.</dd>
+                <dt><a href="#profile">Business Profile</a></dt><dd>Your verified identity shown on documents.</dd>
+                <dt><a href="#locations">Locations</a></dt><dd>Where you work and where sales happen.</dd>
+                <dt><a href="#security">Account &amp; Security</a></dt><dd>Login safety — your PIN is never visible to anyone.</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+        <div class="s-card">
+          <h2>New request</h2>
+          <div class="form-grid">
+            <div class="field"><label for="s-category">Category</label>
+              <select id="s-category">
+                <option value="general">General question</option>
+                <option value="account_recovery">Account recovery / forgot PIN</option>
+                <option value="verification">Verification dispute</option>
+                <option value="documents">Documents &amp; billing</option>
+                <option value="complaint">Complaint</option>
+              </select></div>
+            <div class="field"><label for="s-subject">Subject *</label><input id="s-subject"></div>
+            <div class="field" style="grid-column:1/-1"><label for="s-message">Message *</label><textarea id="s-message"></textarea></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" id="s-send">Send request</button></div>
+        </div>
+        <div class="s-card">
+          <h2>My requests</h2>
+          <div class="table-scroll"><table class="s-table">
+            <thead><tr><th>Request</th><th>Category</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody id="s-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+    </main>
+
+    <div class="sticky-cta"><button class="btn btn-primary btn-lg" data-goto="create-bill">＋ Create Bill</button></div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/catalog-data.js"></script>
+<script src="/js/tour.js"></script>
+<script src="/js/seller-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(HERE, '..');
+const html = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'app.css'), 'utf8');
+const appJs = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
+const uiJs = fs.readFileSync(path.join(ROOT, 'public', 'js', 'ui.js'), 'utf8');
+
+// ---------------------------------------------------------- navigation (phase 3)
+test('navigation: all 13 seller modules present with readable labels', () => {
+  const labels = ['Dashboard', 'Create Bill', 'Transactions', 'Documents', 'Quotations',
+    'Customers', 'Products &amp; Services', 'Business Expenses', 'Business Analytics',
+    'Business Profile', 'Locations', 'Account &amp; Security', 'Support'];
+  for (const lbl of labels) assert.ok(html.includes('>' + lbl + '<'), 'nav label ' + lbl.replace('&amp;', '&'));
+  const navItems = html.match(/class="nav-item[^"]*" href="#/g) || [];
+  assert.equal(navItems.length, 13, 'exactly 13 navigation entries');
+  assert.ok(css.includes('.nav-item.active'), 'active navigation state styled');
+});
+
+test('navigation: Create Bill is the prominent action everywhere', () => {
+  assert.ok(html.includes('data-goto="create-bill"'), 'quick action present');
+  assert.ok(/sticky-cta[\s\S]*create-bill/.test(html), 'sticky mobile CTA for Create Bill');
+  assert.ok(html.includes('btn-primary btn-lg'), 'primary large button styling');
+});
+
+// ---------------------------------------------------------- shell (phase 2)
+test('shell: responsive app layout with 1200px content, not a fixed container', () => {
+  assert.ok(css.includes('max-width: 1200px'), 'content max-width 1200');
+  assert.ok(!/width:\s*530px/.test(css), 'no fixed 530px container');
+  assert.ok(css.includes('grid-template-columns: var(--side-w) minmax(0, 1fr)'), 'sidebar + content shell');
+  assert.ok(html.includes('name="viewport"'), 'responsive viewport meta');
+  assert.ok(css.includes('@media (max-width: 1100px)'), 'tablet breakpoint');
+  assert.ok(css.includes('@media (max-width: 767px)'), 'mobile breakpoint');
+  assert.ok(css.includes('overflow-x: auto'), 'tables/scroll areas scroll safely on small screens');
+});
+
+test('shell: sectioned pages instead of one long page', () => {
+  const sections = (html.match(/class="section[^"]*" id="sec-/g) || []).length;
+  assert.equal(sections, 13, '13 dedicated sections');
+  assert.ok(appJs.includes('renderSection'), 'section dispatcher present');
+});
+
+// ---------------------------------------------------------- design system (phase 7)
+test('design: type scale, spacing, no tiny text', () => {
+  for (const v of ['--fs-xs: 12px', '--fs-sm: 13px', '--fs-base: 15px', '--fs-lg: 20px']) {
+    assert.ok(css.includes(v), 'type token ' + v);
+  }
+  assert.ok(css.includes('min-height: 42px'), 'form controls have touch-friendly height');
+  assert.ok(css.includes('min-height: 34px'), 'small buttons still >= 34px');
+});
+
+test('design: states exist — loading, empty, error, success, modal, toast', () => {
+  for (const cls of ['.loading-line', '.empty', '.alert.no', '.alert.ok', '.toast', '.modal-backdrop', '.badge']) {
+    assert.ok(css.includes(cls), cls + ' styled');
+  }
+  assert.ok(uiJs.includes('function toast') && uiJs.includes('function modal'), 'toast + modal implemented');
+  assert.ok(appJs.includes('emptyState'), 'empty states used in views');
+});
+
+test('design: branding preserved (navy/orange/logo/tagline)', () => {
+  assert.ok(css.includes('--navy: #12336b') && css.includes('--orange: #f4560f'), 'brand colours');
+  assert.ok(html.includes('/assets/logo.png'), 'approved logo');
+  assert.ok(html.includes('Har Payment Ka Pakka Bill.'), 'tagline');
+});
+
+// ---------------------------------------------------------- accessibility (phase 8)
+test('a11y: visible focus, labels, non-colour status, aria', () => {
+  assert.ok(css.includes(':focus-visible'), 'focus indicator');
+  assert.ok(html.includes('aria-label="Seller navigation"'), 'nav landmark labelled');
+  // every form control has a label or aria-label
+  const controls = [...html.matchAll(/<(input|select|textarea)\b([^>]*)>/g)];
+  for (const [, tag, attrs] of controls) {
+    const id = (attrs.match(/id="([^"]+)"/) || [])[1];
+    const hasAria = attrs.includes('aria-label');
+    const hasLabel = id && html.includes(`for="${id}"`);
+    assert.ok(hasAria || hasLabel, `${tag} #${id || '?'} has a label`);
+  }
+  // status badges always carry text (not colour alone)
+  assert.ok(appJs.includes('statusBadge') && uiJs.includes('statusBadge'), 'textual status badges');
+});
+
+test('a11y: buttons carry accessible names', () => {
+  const buttons = [...html.matchAll(/<button\b([^>]*)>([^<]*)</g)];
+  assert.ok(buttons.length > 10);
+  for (const [, attrs, text] of buttons) {
+    assert.ok(text.trim() || attrs.includes('aria-label'), 'button has a name');
+  }
+});
+
+// ---------------------------------------------------------- code health
+test('scripts parse cleanly', () => {
+  for (const f of ['public/js/seller-app.js', 'public/js/ui.js', 'public/js/api.js', 'server.mjs']) {
+    execFileSync(process.execPath, ['--check', path.join(ROOT, f)]);
+  }
+});
+
+test('referenced assets exist', () => {
+  for (const f of ['public/css/app.css', 'public/js/ui.js', 'public/js/seller-app.js', 'public/assets/logo.png']) {
+    assert.ok(fs.existsSync(path.join(ROOT, f)), f + ' exists');
+  }
+});
+
+test('bill-generation form preserves financial rules wording', () => {
+  assert.ok(html.includes('paid-only rule'), 'paid-only rule stated');
+  assert.ok(html.includes('not GST or any government tax'), 'fee never presented as tax');
+  assert.ok(appJs.includes('no platform fee'), 'quotations fee-free wording');
+  assert.ok(html.includes('Amount actually received'), 'actual-amount-received field');
+});
+
+// ---------------------------------------------------------- marketing surfaces
+const indexHtml = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const loginHtml = fs.readFileSync(path.join(ROOT, 'public', 'login.html'), 'utf8');
+const billHtml = fs.readFileSync(path.join(ROOT, 'public', 'bill.html'), 'utf8');
+
+test('marketing: welcome page carries no production/internal notes', () => {
+  for (const banned of [
+    'Sellers and Admins use the same door', 'Prototype', 'demo login', 'Demo access',
+    'PAN mandatory', 'ledger', 'USER MANUAL', 'TODO', 'placeholder',
+  ]) {
+    assert.ok(!indexHtml.toLowerCase().includes(banned.toLowerCase()), 'must not contain: ' + banned);
+  }
+  for (const banned of ['Prototype demo logins', 'SELL001', 'ADMIN001']) {
+    assert.ok(!loginHtml.includes(banned), 'login page must not hardcode: ' + banned);
+  }
+  assert.ok(!billHtml.includes('PakkaBill ledger'), 'no internal ledger note on customer documents');
+});
+
+test('marketing: welcome page sells to all small businesses and services', () => {
+  for (const wanted of [
+    'Har payment ka', // tagline leads
+    'Your Business Name', // universal mini-bill — the seller's brand is the hero
+    '18 categories', '422', // real, researched breadth
+    'Kirana', 'Barber', 'Tyre', 'Tailoring', 'Agriculture', // founder's trades represented
+    'WhatsApp', // share feature (real functionality)
+    'Create your free account', // clear CTA
+    'sample-laptop-repair-bill.pdf', // real sample document
+    '2%', '3%', // transparent pricing
+  ]) {
+    assert.ok(indexHtml.includes(wanted), 'must include: ' + wanted);
+  }
+  // not oriented to any single trade
+  assert.ok(!indexHtml.includes('Sharma Laptop Care'), 'no single-trade example business on the landing page');
+  assert.ok(fs.existsSync(path.join(ROOT, 'public', 'samples', 'sample-laptop-repair-bill.pdf')), 'sample bill published');
+});
+
+// ---------------------------------------------------------- functional (phase 9): new endpoints
+let proc, base, dataDir;
+const cookies = {};
+async function req(p, { method = 'GET', body, role } = {}) {
+  const res = await fetch(base + p, {
+    method,
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(role ? { Cookie: cookies[role] } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const sc = res.headers.get('set-cookie');
+  if (sc && role) cookies[role] = sc.split(';')[0];
+  return res;
+}
+
+test.before(async () => {
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pakkabill-ui-'));
+  const port = 9600 + Math.floor(Math.random() * 300);
+  proc = spawn(process.execPath, ['server.mjs'], {
+    cwd: ROOT,
+    env: { ...process.env, PAKKABILL_DATA_DIR: dataDir, PAKKABILL_PORT: String(port), PAKKABILL_BASE_URL: `http://localhost:${port}` },
+  });
+  base = `http://localhost:${port}`;
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('server start timeout')), 5000);
+    proc.stdout.on('data', (d) => { if (String(d).includes('PAKKABILL_URL')) { clearTimeout(t); resolve(); } });
+    proc.on('exit', (c) => reject(new Error('server exited ' + c)));
+  });
+});
+test.after(() => { proc?.kill(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+
+test('functional: expense with category and reference is recorded', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '1111' }, role: 's' });
+  const res = await req('/api/expenses', {
+    method: 'POST', role: 's',
+    body: { amount: 250, category: 'cost_of_goods', note: 'Wire spool', reference: 'BILL/221', date: '2026-11-05' },
+  });
+  assert.equal(res.status, 200);
+  const boot = await (await req('/api/bootstrap', { role: 's' })).json();
+  const e = boot.expenses.find((x) => x.reference === 'BILL/221');
+  assert.equal(e.category, 'cost_of_goods');
+});
+
+test('functional: advance receipt = partial payment, fee on amount received', async () => {
+  const res = await req('/api/payments', {
+    method: 'POST', role: 's',
+    body: {
+      docType: 'advance_payment_receipt',
+      customer: { name: 'Advance Customer', phone: '+91 90000 00002' },
+      items: [{ desc: 'Project work', qty: 1, rate: 20000 }],
+      advanceReceived: 5000,
+    },
+  });
+  assert.equal(res.status, 200);
+  const { fee, feePct, id } = await res.json();
+  assert.equal(feePct, 0.02);
+  assert.equal(fee, 100, '2% of ₹5,000 received — not of ₹20,000 total');
+  const doc = await (await req(`/api/document?id=${id}`, { role: 's' })).json();
+  assert.equal(doc.advanceReceived, 5000);
+  assert.equal(doc.total, 20000);
+});
+
+test('functional: tax invoice refused without GST registration', async () => {
+  const res = await req('/api/payments', {
+    method: 'POST', role: 's',
+    body: {
+      docType: 'tax_invoice',
+      customer: { name: 'X', phone: '9' },
+      items: [{ desc: 'y', qty: 1, rate: 100 }],
+    },
+  });
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /GST/);
+});
+
+test('functional: support ticket round-trip is seller-scoped', async () => {
+  const res = await req('/api/support', {
+    method: 'POST', role: 's',
+    body: { category: 'account_recovery', subject: 'Forgot PIN', message: 'Need recovery' },
+  });
+  assert.equal(res.status, 200);
+  const list = await (await req('/api/support', { role: 's' })).json();
+  assert.equal(list.tickets.length, 1);
+  assert.equal(list.tickets[0].subject, 'Forgot PIN');
+  await req('/api/login', { method: 'POST', body: { userId: 'SELL002', pin: '2222' }, role: 'o' });
+  const other = await (await req('/api/support', { role: 'o' })).json();
+  assert.equal(other.tickets.length, 0, "other seller cannot see this ticket");
+});
+
+test('functional: full-payment rule still enforced for sales bills', async () => {
+  const res = await req('/api/payments', {
+    method: 'POST', role: 's',
+    body: {
+      docType: 'sales_bill',
+      customer: { name: 'Y', phone: '9' },
+      items: [{ desc: 'z', qty: 1, rate: 100 }],
+      advanceReceived: 50,
+    },
+  });
+  assert.equal(res.status, 200); // sales_bill ignores advanceReceived = full payment
+  const doc = await (await req('/api/document?id=' + (await res.json()).id, { role: 's' })).json();
+  assert.equal(doc.advanceReceived, undefined, 'sales bill records full payment');
+});

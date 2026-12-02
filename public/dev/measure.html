@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>v0.3 layout measurement</title></head>
+<body style="margin:0">
+<div id="host"></div>
+<pre id="out" style="white-space:pre-wrap">MEASURING…</pre>
+<script>
+// Responsive measurement harness (development tool).
+// Renders /seller.html in an iframe at an exact CSS width and reports layout
+// metrics for automated verification. Usage: /dev/measure.html?w=390
+const W = Number(new URLSearchParams(location.search).get('w')) || 1366;
+const H = Number(new URLSearchParams(location.search).get('h')) || 800;
+
+async function boot() {
+  await fetch('/demo/session?user=SELL001', { credentials: 'same-origin' }); // dev-only session
+  const f = document.createElement('iframe');
+  f.style.cssText = `width:${W}px;height:${H}px;border:0`;
+  f.src = '/seller.html';
+  document.getElementById('host').appendChild(f);
+  f.addEventListener('load', () => setTimeout(() => measure(f), 1200));
+}
+
+function measure(f) {
+  const d = f.contentDocument, win = f.contentWindow;
+  const visible = (el) => el.offsetParent !== null && el.textContent.trim();
+  const texts = [...d.querySelectorAll('*')].filter(visible);
+  const fontSizes = texts.map((el) => parseFloat(win.getComputedStyle(el).fontSize));
+  const clipped = [...d.querySelectorAll('input, select, button')].filter((el) =>
+    el.offsetParent !== null && el.scrollWidth > el.clientWidth + 4 && win.getComputedStyle(el).overflow !== 'auto')
+    .map((el) => el.id || el.className || el.tagName);
+  const content = d.querySelector('.content');
+  const cards = [...d.querySelectorAll('.stat-card')].map((c) => c.clientWidth);
+  const nav = d.querySelector('.app-side');
+  const result = {
+    requestedWidth: W,
+    bodyScrollWidth: d.documentElement.scrollWidth,
+    horizontalOverflow: d.documentElement.scrollWidth > W + 1,
+    overflowing: [...d.querySelectorAll('*')]
+      .filter((el) => el.getBoundingClientRect().right > W + 0.5 && el.offsetParent !== null)
+      .filter((el) => {
+        for (let p = el.parentElement; p; p = p.parentElement) {
+          const ox = win.getComputedStyle(p).overflowX;
+          if (ox === 'auto' || ox === 'hidden' || ox === 'scroll') return false;
+        }
+        return true;
+      })
+      .slice(0, 8).map((el) => (el.tagName + '.' + String(el.className).split(' ')[0] + ' right=' + el.getBoundingClientRect().right.toFixed(1)).slice(0, 50)),
+    contentWidth: content ? content.clientWidth : null,
+    minFontSize: Math.min(...fontSizes),
+    tinyTextCount: fontSizes.filter((s) => s < 12).length,
+    clippedControls: clipped,
+    statCards: cards,
+    navMode: win.getComputedStyle(nav).flexDirection === 'row' ? 'horizontal' : 'vertical',
+    sections: d.querySelectorAll('.section').length,
+    activeSectionVisible: !!d.querySelector('.section.active'),
+  };
+  document.getElementById('out').textContent = 'METRICS ' + JSON.stringify(result);
+}
+boot();
+</script>
+</body>
+</html>

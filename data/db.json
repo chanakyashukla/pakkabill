@@ -1,0 +1,844 @@
+{
+  "admins": [
+    {
+      "id": "A1",
+      "userId": "ADMIN001",
+      "name": "Platform Admin",
+      "pinHash": "scrypt$16384$H8pe/xt9hMP4Ii0pG8wzrg==$UF+nWj5Yq9SxR0znb1sUSrG4dMHKTHfVQYDbIOkfyYs=",
+      "role": "super_admin",
+      "status": "active"
+    }
+  ],
+  "sellers": [
+    {
+      "id": "S1",
+      "userId": "SELL001",
+      "status": "approved",
+      "brandName": "Sharma Electricals",
+      "enterpriseName": "Sharma Electricals & Repair Works",
+      "ownerName": "Rakesh Sharma",
+      "pan": "ABCDE1234F",
+      "aadhaarLast4": "4321",
+      "phone": "+91 98110 12345",
+      "email": "sharma.electricals@example.com",
+      "location": {
+        "lat": 28.5665,
+        "lng": 77.243,
+        "pin": "110024",
+        "label": "Shop 12, Lajpat Nagar, New Delhi"
+      },
+      "joinedAt": "2026-10-12",
+      "pinHash": "scrypt$16384$52oTtbP3ZPJc74ko4XX/dw==$EOjy2WTK+l9EjnwT71t4U4K3yo7gH+NG3gOzSekFGJA="
+    },
+    {
+      "id": "S2",
+      "userId": "SELL002",
+      "status": "approved",
+      "brandName": "Verma Ji Chaap Cart",
+      "enterpriseName": "Verma Ji Chaap Cart (mobile unit)",
+      "ownerName": "Suresh Verma",
+      "pan": "FGHIJ5678K",
+      "aadhaarLast4": "8765",
+      "phone": "+91 99100 22222",
+      "email": "",
+      "location": {
+        "lat": 28.6139,
+        "lng": 77.209,
+        "pin": "110001",
+        "label": "Near Connaught Place, New Delhi (mobile cart)"
+      },
+      "joinedAt": "2026-11-01",
+      "pinHash": "scrypt$16384$P4wk68ONskW8D3ftjrKVow==$VIuQ35JOGlhRhhn4gNJIppHu6c3lB4BbpkyxhyouMgU="
+    },
+    {
+      "id": "S6",
+      "userId": "SELL106",
+      "status": "approved",
+      "createdBy": "admin",
+      "pinHash": "scrypt$16384$NzTtPVPdk/RHE1PCETd1WA==$/fgb0cIva3fV+AQNLtSMiMoUw8sig99TOOF2jY7BjF0=",
+      "mustChangePin": true,
+      "tempPinHash": "scrypt$16384$yN+ErR8KQYES8mBAQISrLg==$c9fsDhcD72kCAD1A/0Q3bzNIzJjGsWXmNST9mqOq1b0=",
+      "tempPinExpiresAt": "2026-11-28T17:07:25.981Z",
+      "brandName": "SUNNY FAST FOOD",
+      "enterpriseName": "SUNNY FOOD",
+      "ownerName": "SUNNY SINGH",
+      "pan": "ABCD1234",
+      "aadhaarLast4": "9876",
+      "phone": "9876543210",
+      "email": "",
+      "category": "food",
+      "sellerType": "mobile_vendor",
+      "businessType": {
+        "catId": "food",
+        "subId": "street-food",
+        "leafId": "egg-corner",
+        "label": "Food & Beverage · Street food, snacks & beverages · Egg & non-veg street corner"
+      },
+      "location": {
+        "pin": "560092",
+        "label": "TALABTILLO CHOWK"
+      },
+      "gst": {
+        "status": "unregistered",
+        "gstin": ""
+      },
+      "kyc": {
+        "proofType": "pan",
+        "docName": "",
+        "consent": true,
+        "submittedAt": "2026-11-25T17:07:25.981Z"
+      },
+      "joinedAt": "2026-11-25",
+      "reviewedAt": "2026-11-25T17:08:10.995Z"
+    }
+  ],
+  "payments": [
+    {
+      "id": "P1",
+      "docNo": "PB-2026-0001",
+      "sellerId": "S1",
+      "docType": "bill",
+      "customer": {
+        "name": "Anita Desai",
+        "phone": "+91 98765 43210",
+        "email": "",
+        "address": ""
+      },
+      "items": [
+        {
+          "desc": "Fan repair + parts",
+          "qty": 1,
+          "rate": 1200
+        }
+      ],
+      "total": 1200,
+      "feePct": 0.02,
+      "fee": 24,
+      "paymentMode": "UPI",
+      "paidAt": "2026-10-18T11:20:00",
+      "location": {
+        "lat": 28.5665,
+        "lng": 77.243,
+        "pin": "110024",
+        "label": "Shop 12, Lajpat Nagar, New Delhi"
+      },
+      "verifyId": "6886b9926a63392ab12b02531c618be7",
+      "docs": [
+        {
+          "v": 1,
+          "file": "PakkaBill-PB-2026-0001-v1.pdf",
+          "sha256": "0f112f4ae790c1bc9560fcb955edb5b62473c89a873529fe4412973be0389548",
+          "generatedAt": "2026-11-04T17:01:21.045Z",
+          "engine": "DT-01",
+          "kind": "bill",
+          "unicodeLimited": false
+        },
+        {
+          "v": 2,
+          "file": "PakkaBill-PB-2026-0001-v2.pdf",
+          "sha256": "42946c664233fc6ae2ec7e1e430d6ca9bab6440183797396eb7d3b30ca3fce9d",
+          "generatedAt": "2026-11-04T19:46:05.333Z",
+          "engine": "DT-01-R",
+          "docType": "sales_bill",
+          "qrUrl": "http://localhost:8100/verify/6886b9926a63392ab12b02531c618be7"
+        }
+      ],
+      "integrity": "79005eae416372c67a60e8fc252d7ac3b9d8a5748a05fdc1f37a6ed02468df36"
+    },
+    {
+      "id": "P2",
+      "docNo": "PB-2026-0002",
+      "sellerId": "S1",
+      "docType": "bill",
+      "customer": {
+        "name": "Mohit Jain",
+        "phone": "+91 99887 76655",
+        "email": "",
+        "address": ""
+      },
+      "items": [
+        {
+          "desc": "Inverter servicing",
+          "qty": 1,
+          "rate": 850
+        }
+      ],
+      "total": 850,
+      "feePct": 0.03,
+      "fee": 25.5,
+      "paymentMode": "Cash",
+      "paidAt": "2026-10-25T16:05:00",
+      "location": {
+        "lat": 28.5665,
+        "lng": 77.243,
+        "pin": "110024",
+        "label": "Shop 12, Lajpat Nagar, New Delhi"
+      }
+    },
+    {
+      "id": "P3",
+      "docNo": "PB-2026-0003",
+      "sellerId": "S1",
+      "docType": "quotation",
+      "customer": {
+        "name": "Kumar Residence",
+        "phone": "+91 98100 55555",
+        "email": "kumar@example.com",
+        "address": "Block C, Saket, New Delhi"
+      },
+      "items": [
+        {
+          "desc": "Full house rewiring (project)",
+          "qty": 1,
+          "rate": 45000
+        },
+        {
+          "desc": "Modular switches upgrade",
+          "qty": 18,
+          "rate": 450
+        }
+      ],
+      "total": 53100,
+      "advanceReceived": 15000,
+      "feePct": 0.02,
+      "fee": 300,
+      "paymentMode": "UPI",
+      "paidAt": "2026-11-02T10:00:00",
+      "location": {
+        "lat": 28.5665,
+        "lng": 77.243,
+        "pin": "110024",
+        "label": "Shop 12, Lajpat Nagar, New Delhi"
+      },
+      "verifyId": "c1915c3310c9dd2054e994ceb30c6c19",
+      "docs": [
+        {
+          "v": 1,
+          "file": "PakkaBill-PB-2026-0003-v1.pdf",
+          "sha256": "760ca25b4f40c232e28af426e953b1b718d324a94b4ffc5c33c33c8f1a24e264",
+          "generatedAt": "2026-11-04T17:01:21.058Z",
+          "engine": "DT-01",
+          "kind": "quotation",
+          "unicodeLimited": false
+        }
+      ],
+      "integrity": "8d4b343979cc066a31b1315c8b8cc87796731f45213963f60ae7fe6ea3693a8c"
+    },
+    {
+      "id": "P4",
+      "docNo": "PB-2026-0004",
+      "sellerId": "S1",
+      "docType": "bill",
+      "customer": {
+        "name": "Priya Nair",
+        "phone": "+91 98200 11223",
+        "email": "",
+        "address": ""
+      },
+      "items": [
+        {
+          "desc": "Water tank cleaning + sanitisation",
+          "qty": 1,
+          "rate": 1500
+        }
+      ],
+      "total": 1500,
+      "feePct": 0.02,
+      "fee": 30,
+      "paymentMode": "UPI",
+      "paidAt": "2026-11-04T15:08",
+      "location": {
+        "lat": 28.5665,
+        "lng": 77.243,
+        "pin": "110024",
+        "label": "Shop 12, Lajpat Nagar, New Delhi"
+      }
+    },
+    {
+      "id": "P5",
+      "docNo": "PB-2026-0005",
+      "sellerId": "S1",
+      "docType": "bill",
+      "customer": {
+        "name": "xyz",
+        "phone": "9876543211",
+        "email": "",
+        "address": ""
+      },
+      "items": [
+        {
+          "desc": "three pin plug",
+          "qty": 1,
+          "rate": 200
+        }
+      ],
+      "total": 200,
+      "feePct": 0.03,
+      "fee": 6,
+      "paymentMode": "Cash",
+      "paymentRef": "",
+      "paidAt": "2026-11-04T18:26",
+      "createdAt": "2026-11-04T18:26:49.586Z",
+      "location": {
+        "lat": "28.68573, 77.32227",
+        "lng": "",
+        "pin": "110092",
+        "label": "New Delhi (fetched)"
+      },
+      "verifyId": "0ed26f7820298608d58585679ef3aacc",
+      "docs": [
+        {
+          "v": 1,
+          "file": "PakkaBill-PB-2026-0005-v1.pdf",
+          "sha256": "18642a3cac6ca87e024a755494631bb67ec44d0a4cf7b1063733cc87b9c6162c",
+          "generatedAt": "2026-11-04T18:27:10.125Z",
+          "engine": "DT-01",
+          "kind": "bill",
+          "unicodeLimited": false
+        }
+      ],
+      "integrity": "e8eb3d6639b1c4c3f169cac374c584e82fd337024fcfd104a8e77078c83f10f1"
+    }
+  ],
+  "expenses": [
+    {
+      "id": "E1",
+      "sellerId": "S1",
+      "amount": 3500,
+      "note": "Parts restock",
+      "date": "2026-10-22"
+    },
+    {
+      "id": "E2",
+      "sellerId": "S1",
+      "amount": 1200,
+      "note": "Cart fuel / travel",
+      "date": "2026-10-29"
+    }
+  ],
+  "sessions": {
+    "5721a861ebd365ad9d6cbb205f0b3978": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "6cea4c03756461c6affd786c65d758d6": {
+      "role": "admin",
+      "userId": "A1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "41f160f901e099b317babe9b60a8fc2b": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "96d394bfd7fde39acd2f0ffdd8949980": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "367dda5d6f1a9291f7986b3bf23f73c6": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "1608e7789df8b2b51ac32f207530a2dd": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "2e9f26415b50b86e22d0d438dbff5054": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "648da82a5eb0feec4405ff4b3068c5b2": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "cad970309c56efe769ed491b775e9e01": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "476c1d436649ff4b3b1c6f3f9bedcbc0": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "ab0628dca19f5576f74ed13bde32cbdf": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "89298a44f11d4074648280b6508beea1": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "3bdf4f4a7fae7275a63ebd98eb038a4c": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "486bcdd0f7b5bf45ca93afa14fbd6697": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "e1817e54d3ed16f2ccbb507395671608": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "0b1a9eafe86cb91911255ed175584347": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "5f6bd283327a1e06eaf59a8383639628": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "6b2fdd2d892f0ad73f033d7087167537": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "927849f0f0f810312038b6afa38b19d8": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "1aeb66daf4191176abf011e6f5c3d1fb": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "f146232411df283bad52671c8fd828b4": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "995e84ae2fd43b43d47153874b827412": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "51e9429327e8bf32391a02cfab752e91": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "53b4c046c05cba74f141818e12b82360": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "a06e998697b7cef959286ddde2214e06": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "edac0fdaa4ad4460b7d7032f0ac73933": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "e2c1029e571d85f4dee8386dfb55a4de": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "0f386d622f9beef955205442ed870281": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "68878e31a19964a9ee061d0b55f5f698": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "13aab526d4c18d39032fc1d95eba7b8e": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "c3d19555412ae33484fe8613059ef130": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "4bb4355a422a4bd2d16b58322494205d": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "7d00135577362dbb9a5510ae91216f4a": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "27ca2ce0c6d3a473f8004af183ee6653": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "3af5aafac80ee9f010702a797dd0471a": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "f1ee6c655c3ce22067e76682afa8d1fd": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "c9c0cffe3f55095270b6abffc38df372": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "15184c9e02d51709c08cb82c8d3e0a12": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "93569fed3e59c83060935865a1cb6468": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "17d6be050470f414d3d2a8a88ee4af86": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "4e57f8aaf4118885dcb1774ab5caa72d": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "558d19112a80e583ea4c5a10b4ce1673": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "576515e591b0c46e3ef5fbac29bb7e6a": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "cd5cc5307503f7d6d628db61c6414eb3": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "01a9f60782528dca9b576ff3cbffc3a3": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "61dc4be26cfa12994bb997a44d1cace1": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "a9448a9472e14ea50c66b444145c0f3f": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "63361c68474abf4ec2ddc6a5075c844b": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "e875c82e5ba60e04c382f26aac29ff55": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "2f4da0ebaaf85ed7a1327b5dabc56a47": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "e43e07fa1ff98a11760d8ba5b7876b2e": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.461Z",
+      "revoked": false
+    },
+    "1e0f364b482c8de01017be87cbe4f90c": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.462Z",
+      "revoked": false
+    },
+    "39dd9b1c7156fb3fcd8b9e7643ecfabb": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.462Z",
+      "revoked": false
+    },
+    "1ef603fcc3203e82e19d1d43ea736d70": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.462Z",
+      "revoked": false
+    },
+    "44631c2dc2dbfd290e7621b1816a42e8": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.462Z",
+      "revoked": false
+    },
+    "68163b0c5e62e75cc4717f87c19541dc": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.462Z",
+      "revoked": false
+    },
+    "3108c20ef5871bf27d808cd6cdcc0a43": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.462Z",
+      "revoked": false
+    },
+    "33601b6d5efc811cca726f64f2f37233": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.462Z",
+      "revoked": false
+    },
+    "bf3b883dbffab948c031f3c878b6d559": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "expiresAt": "2026-11-13T03:02:14.462Z",
+      "revoked": false
+    },
+    "1cd54e16b9ba227882a870c2612a22c3": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1"
+    },
+    "86b6fee08d393bce62971deaf8175bf9": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1"
+    },
+    "dda8773bf328b95635e9565dc2255174": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1"
+    },
+    "8644764ff07cbf810e4f2aa841e2143d10c9fa2afc8b3115": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-11-25T16:46:23.662Z",
+      "expiresAt": "2026-11-26T04:46:23.662Z",
+      "revoked": true
+    },
+    "f959557b82211cddaffc4e1582424662c32ec97301c7ec00": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-11-25T17:05:15.276Z",
+      "expiresAt": "2026-11-26T05:05:15.276Z",
+      "revoked": true
+    },
+    "ce8d40180ff01338dcd8791862b9c610b6252b1182d0bd3f": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-11-25T17:12:50.136Z",
+      "expiresAt": "2026-11-26T05:12:50.137Z",
+      "revoked": true
+    }
+  },
+  "seq": 6,
+  "quotations": [],
+  "tickets": [],
+  "audit": [
+    {
+      "id": "AU1-mwwcvezz",
+      "ts": "2026-11-25T16:46:23.663Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "login.ok",
+      "target": "SELL001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU2-mwwdjo5o",
+      "ts": "2026-11-25T17:05:15.276Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU3-mwwdmh0d",
+      "ts": "2026-11-25T17:07:25.981Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "seller.create",
+      "target": "SELL106",
+      "result": "ok",
+      "detail": "one-time credential issued for SUNNY FAST FOOD"
+    },
+    {
+      "id": "AU4-mwwdnfqt",
+      "ts": "2026-11-25T17:08:10.997Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "seller.approved",
+      "target": "SELL106",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU5-mwwdtf4p",
+      "ts": "2026-11-25T17:12:50.137Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    }
+  ],
+  "resetRequests": []
+}

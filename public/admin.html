@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Console — PakkaBill</title>
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">
+    <img class="logo-img" src="/assets/logo.png" alt="PakkaBill">
+    <div class="logo-tag">Har Payment Ka Pakka Bill. · Admin Console</div>
+  </div>
+  <div class="who">
+    <span id="who-name"></span>
+    <button class="btn-amber btn-sm" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card stat"><div class="lbl">Sellers on platform</div><div class="num" id="t-sellers">—</div></div>
+    <div class="card stat"><div class="lbl">Pending verification</div><div class="num" id="t-pending">—</div></div>
+    <div class="card stat"><div class="lbl">Documents generated</div><div class="num" id="t-docs">—</div></div>
+    <div class="card stat"><div class="lbl">Platform fee earned</div><div class="num" id="t-fees">—</div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>➕ Add a seller</h2>
+    <div class="muted" style="margin-bottom:6px">
+      Register a seller directly — the account is created in <b>pending</b> state and a one-time
+      User ID + PIN is generated for you to deliver through their registered contact.
+    </div>
+    <div class="row">
+      <div><label>Brand / shop name *</label><input id="ns-brand"></div>
+      <div><label>Enterprise name</label><input id="ns-enterprise"></div>
+      <div><label>Owner name *</label><input id="ns-owner"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label>PAN *</label><input id="ns-pan" maxlength="10" style="text-transform:uppercase"></div>
+      <div><label>Phone *</label><input id="ns-phone"></div>
+      <div><label>Email</label><input id="ns-email"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label>Business category</label><select id="ns-cat"></select></div>
+      <div><label>Type of shop / service</label><select id="ns-sub"></select></div>
+      <div><label>Specialisation</label><select id="ns-leaf"></select></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label>Seller type</label>
+        <select id="ns-seller-type"><option value="fixed_shop">Fixed shop</option><option value="mobile_vendor">Mobile vendor</option><option value="service_provider">Service provider</option></select></div>
+      <div><label>PIN code</label><input id="ns-pincode" maxlength="6"></div>
+      <div><label>Business address</label><input id="ns-address"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label>Aadhaar — last 4</label><input id="ns-aadhaar" maxlength="4"></div>
+    </div>
+    <button class="btn" id="ns-create" style="margin-top:14px">Create seller</button>
+    <div id="ns-result" class="badge ok" style="display:none;margin-top:12px"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>🪪 Verification queue — PAN · Aadhaar · phone</h2>
+    <table>
+      <thead><tr><th>Seller</th><th>Owner</th><th>PAN</th><th>Aadhaar (last 4)</th><th>Phone</th><th>Point of sale</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="queue-body"></tbody>
+    </table>
+    <div class="muted" style="margin-top:8px">
+      Verification policy: identity checks use the seller's submitted PAN and Aadhaar documents,
+      reviewed by authorised team members only. Full Aadhaar numbers are never stored — only the
+      last 4 digits. Production verification must use licensed KYC providers (UIDAI KUA /
+      DigiLocker / NSDL e-KYC) with DPDP-compliant consent.
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>📒 Seller registry</h2>
+    <table>
+      <thead><tr><th>Brand name</th><th>Enterprise</th><th>Joined</th><th>Documents</th><th>Sales (platform)</th><th>Fee earned</th><th>Status</th></tr></thead>
+      <tbody id="registry-body"></tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>🔑 Recovery desk — forgotten PIN requests</h2>
+    <div class="muted" style="margin-bottom:6px">
+      Review each request against the seller's verification record. Where contact details do not match,
+      complete enhanced verification before issuing a new one-time credential (expires in 72 hours,
+      seller must replace it at first login; all sessions are revoked).
+    </div>
+    <table class="s-table">
+      <thead><tr><th>Seller</th><th>Requested</th><th>Contact check</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="resets-body"></tbody>
+    </table>
+    <div id="reset-out" class="badge ok" style="display:none;margin-top:10px"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>🧾 Audit trail</h2>
+    <div class="muted" style="margin-bottom:6px">Every sensitive action — who, what, when, result. Append-only.</div>
+    <table class="s-table">
+      <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+      <tbody id="audit-body"></tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>💰 Fee model</h2>
+    <div class="muted">
+      Per-bill platform fee, borne by the seller: <b>2%</b> on bills of ₹1,000 and above,
+      <b>3%</b> below ₹1,000. No subscription, no setup fee, no tax lines on customer documents
+      (sellers are below the GST threshold; GSTIN is optional, PAN is mandatory).
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/catalog-data.js"></script>
+<script>
+const nsPicker = window.PB_TYPES_FILL(
+  document.getElementById('ns-cat'), document.getElementById('ns-sub'), document.getElementById('ns-leaf'));
+function statusBadge(s) {
+  return `<span class="badge ${s === 'approved' ? 'ok' : s === 'pending' ? 'wait' : 'no'}">${s}</span>`;
+}
+async function verify(id, status) {
+  let reason = '';
+  if (status === 'rejected') {
+    reason = prompt('Reason for rejection (recorded):') || '';
+    if (!reason.trim()) return;
+  }
+  await api('/api/admin/verify', 'POST', { sellerId: id, status, reason });
+  await load();
+}
+async function setStatus(id, status) {
+  let reason = '';
+  if (status === 'suspended' || status === 'archived') {
+    reason = prompt('Reason (required and recorded):') || '';
+    if (!reason.trim()) return;
+  }
+  try {
+    await api('/api/admin/seller-status', 'POST', { sellerId: id, status, reason });
+    await load();
+  } catch (ex) { alert('⚠ ' + ex.message); }
+}
+async function requestDocs(id) {
+  const note = prompt('What additional document or information is required?') || '';
+  if (!note.trim()) return;
+  await api('/api/admin/request-docs', 'POST', { sellerId: id, note });
+  alert('Request recorded — the seller will see it in their account.');
+  await load();
+}
+async function resetAction(rid, approve) {
+  const out = document.getElementById('reset-out');
+  out.style.display = 'none';
+  try {
+    let body = { id: rid, approve };
+    if (approve) {
+      const need = confirm('Has the seller’s identity been verified against their existing verification record?\n\nOK = verified — issue a new one-time credential.');
+      if (!need) return;
+      body.reason = 'identity verified by admin';
+      const enhanced = confirm('Was ENHANCED verification required (contact details changed or unverified)?\n\nOK = enhanced verification completed. Cancel = standard check only.');
+      if (enhanced) body.enhancedVerified = true;
+    } else {
+      body.reason = prompt('Reason for rejection (recorded):') || '';
+      if (!body.reason.trim()) return;
+    }
+    const r = await api('/api/admin/reset', 'POST', body);
+    out.className = 'badge ' + (approve ? 'ok' : 'no');
+    out.innerHTML = approve
+      ? `✅ New one-time PIN for the seller: <b>${r.tempPin}</b> — deliver once (expires in 72h, must be replaced at first login; ${r.revokedSessions} session(s) revoked)`
+      : 'Request rejected — reason recorded';
+    out.style.display = 'inline-block';
+    await load();
+  } catch (ex) {
+    out.className = 'badge no';
+    out.textContent = '⚠ ' + ex.message;
+    out.style.display = 'inline-block';
+  }
+}
+async function createSeller() {
+  const $ = (id) => document.getElementById(id).value;
+  const out = document.getElementById('ns-result');
+  out.style.display = 'none';
+  try {
+    const bt = nsPicker.get();
+    const r = await api('/api/admin/sellers', 'POST', {
+      brandName: $('ns-brand'), enterpriseName: $('ns-enterprise'), ownerName: $('ns-owner'),
+      pan: $('ns-pan'), phone: $('ns-phone'), email: $('ns-email'),
+      category: bt.catId, businessType: bt, sellerType: $('ns-seller-type'),
+      pinCode: $('ns-pincode'), address: $('ns-address'),
+      aadhaarLast4: $('ns-aadhaar'), proofType: 'pan',
+    });
+    out.className = 'badge ok';
+    out.innerHTML = `✅ Created — User ID: <b>${esc(r.userId)}</b> · one-time PIN: <b>${esc(r.tempPin)}</b> — deliver once to the seller (never shown again)`;
+    out.style.display = 'inline-block';
+    await load();
+  } catch (ex) {
+    out.className = 'badge no';
+    out.textContent = '⚠ ' + ex.message;
+    out.style.display = 'inline-block';
+  }
+}
+async function load() {
+  const me = await requireRole('admin');
+  if (!me) return;
+  document.getElementById('who-name').textContent = me.name + ' (Admin)';
+  const o = await api('/api/admin/overview');
+  document.getElementById('t-sellers').textContent = o.totals.sellers;
+  document.getElementById('t-pending').textContent = o.totals.pending;
+  document.getElementById('t-docs').textContent = o.totals.docs;
+  document.getElementById('t-fees').textContent = money(o.totals.platformFees);
+
+  document.getElementById('queue-body').innerHTML = o.sellers.map((s) => {
+    const kyc = s.kyc || {};
+    const panLink = (kyc.panDocFile || kyc.docFile) ? `<a href="/api/admin/kyc-doc/${s.id}" target="_blank">PAN document</a>` : 'PAN document: not attached';
+    const aadhaarLink = kyc.aadhaarDocFile ? `<a href="/api/admin/kyc-doc/${s.id}?type=aadhaar" target="_blank">Aadhaar document</a>` : 'Aadhaar document: not attached';
+    const submitted = `<div class="muted">${panLink}</div><div class="muted">${aadhaarLink}</div>` +
+      `<div class="muted">${esc(String(kyc.submittedAt || s.joinedAt).slice(0, 10))} · ${s.createdBy === 'self' ? 'self-signup' : 'added by admin'}</div>`;
+    return `
+    <tr>
+      <td><b>${esc(s.brandName)}</b><div class="muted">${esc(s.category || '')} · ${esc((s.sellerType || '').replace('_', ' '))}</div></td>
+      <td>${esc(s.ownerName)}</td>
+      <td>${esc(s.pan)}</td>
+      <td>•••• ${esc(s.aadhaarLast4 || '—')}</td>
+      <td>${esc(s.phone)}</td>
+      <td>${esc(s.location.label || '—')}<div class="muted">PIN ${esc(s.location.pin || '—')}</div></td>
+      <td>${submitted}</td>
+      <td>${statusBadge(s.status)}</td>
+      <td>
+        ${s.status !== 'approved' && s.status !== 'suspended' && s.status !== 'archived' ? `<button class="btn btn-sm" onclick="verify('${s.id}','approved')">Approve</button>` : ''}
+        ${s.status === 'suspended' || s.status === 'archived' ? `<button class="btn btn-sm" onclick="setStatus('${s.id}','active')">Reactivate</button>` : ''}
+        ${s.status === 'approved' ? `<button class="btn-danger btn-sm" onclick="setStatus('${s.id}','suspended')">Suspend</button>` : ''}
+        ${s.status !== 'rejected' && s.status !== 'archived' ? `<button class="btn-danger btn-sm" onclick="verify('${s.id}','rejected')">Reject</button>` : ''}
+        ${s.status !== 'archived' ? `<button class="btn-danger btn-sm" onclick="setStatus('${s.id}','archived')">Archive</button>` : ''}
+        <button class="btn-ghost btn-sm" onclick="requestDocs('${s.id}')">Request docs</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" class="muted">No sellers.</td></tr>';
+
+  document.getElementById('registry-body').innerHTML = o.sellers.map((s) => `
+    <tr>
+      <td><b>${esc(s.brandName)}</b></td>
+      <td>${esc(s.enterpriseName)}</td>
+      <td>${esc(s.joinedAt)}</td>
+      <td>${s.docCount}</td>
+      <td>${money(s.sales)}</td>
+      <td>${money(s.fees)}</td>
+      <td>${statusBadge(s.status)}</td>
+    </tr>`).join('');
+
+  // recovery desk
+  try {
+    const { resets } = await api('/api/admin/resets');
+    document.getElementById('resets-body').innerHTML = resets.map((r) => `
+      <tr>
+        <td><b>${esc(r.seller?.brandName || '—')}</b><div class="muted">${esc(r.seller?.userId || '')}</div></td>
+        <td>${esc(String(r.requestedAt).slice(0, 16).replace('T', ' '))}</td>
+        <td>${r.phoneMatches ? '<span class="badge ok">registered contact confirmed</span>' : '<span class="badge wait">mismatch — enhanced verification</span>'}</td>
+        <td>${statusBadge(r.status === 'pending' ? 'open' : r.status === 'completed' ? 'resolved' : r.status)}</td>
+        <td>${r.status === 'pending' ? `
+          <button class="btn btn-sm" onclick="resetAction('${r.id}', true)">Authorise</button>
+          <button class="btn-danger btn-sm" onclick="resetAction('${r.id}', false)">Reject</button>` : '—'}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">No recovery requests.</td></tr>';
+  } catch { /* recovery desk is best-effort */ }
+
+  // audit trail
+  try {
+    const { audit } = await api('/api/admin/audit?limit=30');
+    document.getElementById('audit-body').innerHTML = audit.map((a) => `
+      <tr>
+        <td>${esc(String(a.ts).slice(0, 16).replace('T', ' '))}</td>
+        <td>${esc(a.actor?.name || '—')}<div class="muted">${esc(a.actor?.type || '')}</div></td>
+        <td><b>${esc(a.action)}</b></td>
+        <td>${esc(a.target || '—')}</td>
+        <td class="muted">${esc(a.detail || a.result || '')}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">No audit entries yet.</td></tr>';
+  } catch { /* audit is permission-gated */ }
+}
+load();
+document.getElementById('ns-create').addEventListener('click', createSeller);
+</script>
+</body>
+</html>

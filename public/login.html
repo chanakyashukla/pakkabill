@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login — PakkaBill</title>
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="wrap" style="max-width:440px">
+  <div class="card" style="margin-top:48px;text-align:center">
+    <div class="logo-lockup">
+      <img class="logo-img" src="/assets/logo.png" alt="PakkaBill — Har Payment Ka Pakka Bill.">
+    </div>
+    <h2 style="margin-top:18px">Login</h2>
+    <form id="login-form">
+      <label>User ID</label>
+      <input id="user-id" autocomplete="username" placeholder="Your User ID" required>
+      <label>PIN (4 digits)</label>
+      <input id="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" type="password"
+             autocomplete="current-password" placeholder="••••" required>
+      <div id="error" class="badge no" style="display:none;margin:12px 0"></div>
+      <button class="btn" style="width:100%;margin-top:16px;font-size:16px" type="submit">Login</button>
+    </form>
+    <div style="margin-top:14px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+      <a class="muted" href="/">← Back to home</a>
+      <a href="/signup.html"><b>New to PakkaBill? Create an account</b></a>
+    </div>
+  </div>
+</div>
+<script src="/js/api.js"></script>
+<script>
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('error');
+  err.style.display = 'none';
+  try {
+    const r = await api('/api/login', 'POST', {
+      userId: document.getElementById('user-id').value.trim(),
+      pin: document.getElementById('pin').value.trim(),
+    });
+    location.href = r.role === 'admin' ? '/admin.html' : '/seller.html';
+  } catch (ex) {
+    err.textContent = ex.message; err.style.display = 'inline-block';
+  }
+});
+</script>
+</body>
+</html>

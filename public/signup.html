@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your account — PakkaBill</title>
+<meta name="description" content="Create your PakkaBill account and start billing in minutes. Verification keeps your bills trustworthy.">
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  .su-wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+  .su-head { text-align: center; margin-bottom: 28px; }
+  .su-head h1 { font-size: 32px; letter-spacing: -.4px; }
+  .su-steps { display: flex; gap: 8px; justify-content: center; margin: 18px 0 6px; flex-wrap: wrap; }
+  .su-steps .chip { font-size: var(--fs-xs); font-weight: 700; padding: 6px 14px; border-radius: 999px;
+    background: var(--navy-soft); color: var(--navy); }
+  .su-note { font-size: var(--fs-sm); color: var(--muted); max-width: 560px; margin: 8px auto 0; }
+  .ok-panel { text-align: center; padding: 50px 24px; }
+  .ok-panel .big { font-size: 52px; }
+</style>
+</head>
+<body>
+<div class="su-wrap">
+  <div class="su-head">
+    <img src="/assets/logo.png" alt="PakkaBill — Har Payment Ka Pakka Bill." style="width:180px">
+    <h1 style="margin-top:16px">Create your PakkaBill account</h1>
+    <div class="su-steps">
+      <span class="chip">1 · Tell us about your business</span>
+      <span class="chip">2 · Verification details</span>
+      <span class="chip">3 · Choose your login</span>
+    </div>
+    <p class="su-note">Your account is created immediately and shows as
+      <b>waiting for approval</b> — we cross-check your details and documents before
+      verified bills can be generated. This keeps every PakkaBill document trustworthy.</p>
+  </div>
+
+  <form class="s-card" id="su-form">
+    <h2>1 · Business information</h2>
+    <div class="form-grid">
+      <div class="field"><label for="f-brand">Brand / shop / business name *</label><input id="f-brand" required placeholder="e.g. Sharma Laptop Care"></div>
+      <div class="field"><label for="f-enterprise">Enterprise / legal name (if any)</label><input id="f-enterprise"></div>
+      <div class="field"><label for="f-seller-type">Seller type</label>
+        <select id="f-seller-type">
+          <option value="fixed_shop">Fixed shop / office</option>
+          <option value="mobile_vendor">Mobile vendor / on-site work</option>
+          <option value="service_provider">Service provider</option>
+        </select></div>
+      <div class="field"><label for="f-address">Business address</label><input id="f-address" placeholder="Locality, city"></div>
+      <div class="field"><label for="f-pincode">PIN code</label><input id="f-pincode" inputmode="numeric" maxlength="6" placeholder="e.g. 110024"></div>
+    </div>
+
+    <h3 style="margin-top:20px">What kind of work do you do?</h3>
+    <div class="card-sub">Pick the closest match — we will pre-suggest common services for you. You can change anything later.</div>
+    <div class="form-grid">
+      <div class="field"><label for="bt-cat">Category</label><select id="bt-cat"></select></div>
+      <div class="field"><label for="bt-sub">Type of shop / service</label><select id="bt-sub"></select></div>
+      <div class="field"><label for="bt-leaf">Specialisation</label><select id="bt-leaf"></select></div>
+    </div>
+    <div class="alert info" id="bt-preview" style="margin-top:12px"></div>
+
+    <h2 style="margin-top:26px">2 · Owner &amp; verification</h2>
+    <div class="card-sub">PAN is required for verification. GSTIN is optional — only if you are GST-registered.</div>
+    <div class="form-grid">
+      <div class="field"><label for="f-owner">Owner / proprietor name *</label><input id="f-owner" required></div>
+      <div class="field"><label for="f-pan">PAN *</label><input id="f-pan" required placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase"></div>
+      <div class="field"><label for="f-phone">Registered mobile number *</label><input id="f-phone" required placeholder="+91 ..."></div>
+      <div class="field"><label for="f-email">Email (optional)</label><input id="f-email" type="email"></div>
+      <div class="field"><label for="f-aadhaar">Aadhaar — last 4 digits</label><input id="f-aadhaar" inputmode="numeric" maxlength="4" placeholder="••••">
+        <div class="hint">We never store your full Aadhaar number.</div></div>
+      <div class="field"><label for="f-gst">GST registration</label>
+        <select id="f-gst"><option value="unregistered">Not registered (optional)</option><option value="registered">Registered</option></select></div>
+      <div class="field"><label for="f-gstin">GSTIN (if registered)</label><input id="f-gstin" placeholder="Optional"></div>
+    </div>
+
+    <h3 style="margin-top:20px">Documents for verification (both required)</h3>
+    <div class="card-sub">Clear photos are fine. These are seen only by the verification team and are never shared.</div>
+    <div class="form-grid">
+      <div class="field"><label for="f-pan-doc">PAN card document *</label>
+        <input id="f-pan-doc" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" required>
+        <div class="hint">Photo or PDF, up to 2 MB.</div></div>
+      <div class="field"><label for="f-aadhaar-doc">Aadhaar card document *</label>
+        <input id="f-aadhaar-doc" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" required>
+        <div class="hint">Photo or PDF, up to 2 MB. Only the verification team can view it.</div></div>
+    </div>
+
+    <h2 style="margin-top:26px">3 · Your login</h2>
+    <div class="form-grid">
+      <div class="field"><label for="f-userid">User ID *</label><input id="f-userid" required placeholder="4–16 letters or numbers">
+        <div class="hint">You will use this to log in — choose something easy to remember.</div></div>
+      <div class="field"><label for="f-pin">PIN (4–8 digits) *</label><input id="f-pin" type="password" inputmode="numeric" required></div>
+      <div class="field"><label for="f-pin2">Confirm PIN *</label><input id="f-pin2" type="password" inputmode="numeric" required></div>
+    </div>
+
+    <div class="field" style="margin-top:18px">
+      <label style="display:flex;gap:10px;align-items:flex-start;font-weight:500">
+        <input type="checkbox" id="f-consent" style="width:20px;min-height:20px;margin-top:2px">
+        <span>I consent to verification of the details above for account approval. The details are
+        used only for verification and billing — never sold or shared for marketing.</span>
+      </label>
+    </div>
+
+    <div class="alert no" id="su-error" style="display:none"></div>
+    <div class="form-actions">
+      <button class="btn btn-primary btn-lg" type="submit">Create my account</button>
+      <a class="btn btn-ghost btn-lg" href="/login.html">I already have an account</a>
+    </div>
+  </form>
+
+  <div class="s-card ok-panel" id="su-ok" style="display:none">
+    <div class="big">✅</div>
+    <h2 style="font-size:26px">Your application is submitted</h2>
+    <p class="su-note" id="su-ok-msg"></p>
+    <p class="su-note" style="margin-top:14px"><b>User ID:</b> <span id="su-ok-user"></span> — keep it safe.</p>
+    <div class="alert ok" style="max-width:520px;margin:18px auto">
+      You can <b>log in right now</b> with your User ID and PIN and explore everything.
+      Bill generation unlocks the moment our team approves your verification — usually within one business day.
+    </div>
+    <div class="form-actions" style="justify-content:center">
+      <a class="btn btn-primary" href="/login.html">Log in to my account</a>
+      <a class="btn btn-ghost" href="/">Back to home</a>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/catalog-data.js"></script>
+<script>
+// business type: cascading selects + live suggestion preview
+const btPicker = window.PB_TYPES_FILL(
+  document.getElementById('bt-cat'), document.getElementById('bt-sub'), document.getElementById('bt-leaf'));
+function refreshPreview() {
+  const sel = btPicker.get();
+  const items = window.PB_TYPES_FIND.items(sel.catId, sel.subId, sel.leafId);
+  document.getElementById('bt-preview').innerHTML = items.length
+    ? `We will suggest these for you (editable): <b>${items.slice(0, 6).map((i) => esc(i.name)).join('</b> · <b>')}</b>${items.length > 6 ? ' …' : ''}`
+    : 'You can add your own items any time.';
+}
+document.getElementById('bt-cat').addEventListener('change', refreshPreview);
+document.getElementById('bt-sub').addEventListener('change', refreshPreview);
+document.getElementById('bt-leaf').addEventListener('change', refreshPreview);
+refreshPreview();
+
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error('Could not read the file'));
+    r.readAsDataURL(file);
+  });
+}
+
+document.getElementById('su-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('su-error');
+  err.style.display = 'none';
+  const $ = (id) => document.getElementById(id).value;
+  try {
+    // both documents are mandatory
+    const panFile = document.getElementById('f-pan-doc').files[0];
+    const aadhaarFile = document.getElementById('f-aadhaar-doc').files[0];
+    if (!panFile || !aadhaarFile) {
+      throw new Error('Please upload both documents — your PAN card and your Aadhaar card');
+    }
+    const [documentPanDataUrl, documentAadhaarDataUrl] = await Promise.all([
+      readAsDataUrl(panFile), readAsDataUrl(aadhaarFile),
+    ]);
+    const res = await api('/api/signup', 'POST', {
+      brandName: $('f-brand'), enterpriseName: $('f-enterprise'),
+      sellerType: $('f-seller-type'), address: $('f-address'), pinCode: $('f-pincode'),
+      businessType: btPicker.get(), category: btPicker.get().catId,
+      ownerName: $('f-owner'), pan: $('f-pan'), phone: $('f-phone'), email: $('f-email'),
+      aadhaarLast4: $('f-aadhaar'), gstStatus: $('f-gst'), gstin: $('f-gstin'),
+      userId: $('f-userid'), pin: $('f-pin'), pin2: $('f-pin2'),
+      consent: document.getElementById('f-consent').checked,
+      documentPanDataUrl, documentAadhaarDataUrl,
+    });
+    document.getElementById('su-form').style.display = 'none';
+    document.getElementById('su-ok').style.display = '';
+    document.getElementById('su-ok-msg').textContent = res.message;
+    document.getElementById('su-ok-user').textContent = res.userId;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (ex) {
+    err.textContent = '⚠ ' + ex.message;
+    err.style.display = '';
+  }
+});
+</script>
+</body>
+</html>
