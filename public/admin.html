@@ -49,7 +49,7 @@
       <div><label>Specialisation</label><select id="ns-leaf"></select></div>
     </div>
     <div class="row" style="margin-top:8px">
-      <div><label>Seller type</label>
+      <div><label>Business type</label>
         <select id="ns-seller-type"><option value="fixed_shop">Fixed shop</option><option value="mobile_vendor">Mobile vendor</option><option value="service_provider">Service provider</option></select></div>
       <div><label>PIN code</label><input id="ns-pincode" maxlength="6"></div>
       <div><label>Business address</label><input id="ns-address"></div>
@@ -57,7 +57,7 @@
     <div class="row" style="margin-top:8px">
       <div><label>Aadhaar — last 4</label><input id="ns-aadhaar" maxlength="4"></div>
     </div>
-    <button class="btn" id="ns-create" style="margin-top:14px">Create seller</button>
+    <button class="btn" id="ns-create" style="margin-top:14px">Create service provider</button>
     <div id="ns-result" class="badge ok" style="display:none;margin-top:12px"></div>
   </div>
 
@@ -88,7 +88,7 @@
     <div class="muted" style="margin-bottom:6px">
       Review each request against the provider's verification record. Where contact details do not match,
       complete enhanced verification before issuing a new one-time credential (expires in 72 hours,
-      seller must replace it at first login; all sessions are revoked).
+      the provider must replace it at first login; all sessions are revoked).
     </div>
     <table class="s-table">
       <thead><tr><th>Provider</th><th>Requested</th><th>Contact check</th><th>Status</th><th>Action</th></tr></thead>
@@ -109,9 +109,9 @@
   <div class="card" style="margin-top:16px">
     <h2>💰 Fee model</h2>
     <div class="muted">
-      Per-bill platform fee, borne by the seller: <b>2%</b> on bills of ₹1,000 and above,
+      Per-bill platform fee, borne by the service provider: <b>2%</b> on bills of ₹1,000 and above,
       <b>3%</b> below ₹1,000. No subscription, no setup fee, no tax lines on customer documents
-      (sellers are below the GST threshold; GSTIN is optional, PAN is mandatory).
+      (GSTIN is optional; PAN is mandatory).
     </div>
   </div>
 </div>
@@ -148,7 +148,7 @@ async function requestDocs(id) {
   const note = prompt('What additional document or information is required?') || '';
   if (!note.trim()) return;
   await api('/api/admin/request-docs', 'POST', { sellerId: id, note });
-  alert('Request recorded — the seller will see it in their account.');
+  alert('Request recorded — the provider will see it in their account.');
   await load();
 }
 async function resetAction(rid, approve) {
@@ -169,7 +169,7 @@ async function resetAction(rid, approve) {
     const r = await api('/api/admin/reset', 'POST', body);
     out.className = 'badge ' + (approve ? 'ok' : 'no');
     out.innerHTML = approve
-      ? `✅ New one-time PIN for the seller: <b>${r.tempPin}</b> — deliver once (expires in 72h, must be replaced at first login; ${r.revokedSessions} session(s) revoked)`
+      ? `✅ New one-time PIN for the provider: <b>${r.tempPin}</b> — deliver once (expires in 72h, must be replaced at first login; ${r.revokedSessions} session(s) revoked)`
       : 'Request rejected — reason recorded';
     out.style.display = 'inline-block';
     await load();
@@ -220,7 +220,7 @@ async function load() {
       `<div class="muted">${esc(String(kyc.submittedAt || s.joinedAt).slice(0, 10))} · ${s.createdBy === 'self' ? 'self-signup' : 'added by admin'}</div>`;
     return `
     <tr>
-      <td><b>${esc(s.brandName)}</b><div class="muted">${esc(s.category || '')} · ${esc((s.sellerType || '').replace('_', ' '))}</div></td>
+      <td><b>${esc(s.brandName)}</b><div class="muted">${esc(s.category || '')} · ${esc({ fixed_shop: 'Fixed office / studio', mobile_vendor: 'On-site / home service', service_provider: 'Service business' }[s.sellerType] || s.sellerType || '')}</div></td>
       <td>${esc(s.ownerName)}</td>
       <td>${esc(s.pan)}</td>
       <td>•••• ${esc(s.aadhaarLast4 || '—')}</td>
@@ -237,7 +237,7 @@ async function load() {
         <button class="btn-ghost btn-sm" onclick="requestDocs('${s.id}')">Request docs</button>
       </td>
     </tr>`;
-  }).join('') || '<tr><td colspan="9" class="muted">No sellers.</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="muted">No service providers yet.</td></tr>';
 
   document.getElementById('registry-body').innerHTML = o.sellers.map((s) => `
     <tr>

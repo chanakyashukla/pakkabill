@@ -201,7 +201,7 @@
     return round2(state.items.reduce((s, i) => s + i.qty * i.rate, 0));
   }
 
-  /* Bill-level discount in ₹ or % — the last field the seller edits is the
+  /* Bill-level discount in ₹ or % — the last field you edit is the
      source of truth; the other field is a derived display value. */
   state.discount = { amount: 0, pct: 0, source: 'amount' };
   function onDiscountInput(source) {
@@ -333,7 +333,7 @@
         <td>${esc(p.customer.name)}<div class="cell-sub">${esc(p.customer.phone)}</div></td>
         <td class="num"><b>${money(receivedOf(p))}</b>${p.advanceReceived ? `<div class="cell-sub">of ${money(p.total)}</div>` : ''}</td>
         <td class="num">${money(p.fee)}<div class="cell-sub">${(p.feePct * 100)}% · ledger</div></td>
-        <td>${esc(p.paymentMode || '—')}<div class="cell-sub">${p.paymentBasis === 'gateway_verified' ? 'gateway-verified' : 'seller-confirmed'}</div></td>
+        <td>${esc(p.paymentMode || '—')}<div class="cell-sub">${p.paymentBasis === 'gateway_verified' ? 'gateway-verified' : 'confirmed by you'}</div></td>
       </tr>`).join('')
       || `<tr><td colspan="7">${emptyState('⇄', 'No matching transactions', 'Try widening your filters.')}</td></tr>`;
   }

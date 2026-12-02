@@ -190,13 +190,13 @@ test('kyc: both documents stored, admin-only access per document', async () => {
   const sellerView = await req(`/api/admin/kyc-doc/${iy.id}`, { role: 'ku' });
   assert.equal(sellerView.status, 403, 'sellers cannot access KYC documents');
   const anon = await req(`/api/admin/kyc-doc/${iy.id}`);
-  assert.equal(anon.status, 403);
+  assert.equal(anon.status, 401);
 });
 
 test('business type: taxonomy provides respected categories and suggestions', async () => {
   const data = fs.readFileSync(path.join(ROOT, 'public', 'js', 'catalog-data.js'), 'utf8');
   // the user's own examples must be present
-  for (const label of ['Barber shop', 'Tyre services', 'Fruit & vegetable stall', 'Fish & seafood seller', 'Tailor shop', 'Kirana & grocery store', 'Medical store', 'Chaat & snack stall']) {
+  for (const label of ['Barber shop', 'Tyre services', 'Fruit & vegetable stall', 'Fish & seafood shop', 'Tailor shop', 'Kirana & grocery store', 'Medical store', 'Chaat & snack stall']) {
     assert.ok(data.includes(label), 'taxonomy includes: ' + label);
   }
   // research-grade breadth (measured: 18 categories · 49 sub-categories · 132 specialisations · 422 items)

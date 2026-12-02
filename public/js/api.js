@@ -26,6 +26,12 @@ async function api(path, methodOrOpts, maybeBody) {
     body: payload instanceof FormData ? payload : (payload !== undefined ? JSON.stringify(payload) : undefined),
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !location.pathname.endsWith('login.html')) {
+    // session ended — send the user back to login instead of showing a raw error
+    if (window.PBUI) PBUI.toast('Your session has ended — please log in again.', 'no');
+    setTimeout(() => { location.href = '/login.html'; }, 600);
+    throw new Error('Session expired — please log in again');
+  }
   if (!res.ok) throw new Error(data.error || 'Request failed');
   return data;
 }

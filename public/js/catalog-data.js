@@ -1,12 +1,12 @@
 /* PakkaBill — business type taxonomy (shared by signup, admin onboarding and
-   the seller's Products page).
+   the provider's My Services page).
 
    Research basis: IndiaMART India Business Directory category structure,
    Indian marketplace/trade classifications and everyday small trades across
-   India. Labels are written with respect for every seller's work — a barber
+   India. Labels are written with respect for every business owner's work — a barber
    shop, a fish stall and a software service are all businesses here.
    Suggested rates are editable starting hints only (indicative Indian market
-   ranges) — the seller always sets their own price. */
+   ranges) — the business always sets its own price. */
 window.PB_BUSINESS_TYPES = [
   {
     id: 'food', name: 'Food & Beverage',
@@ -97,7 +97,7 @@ window.PB_BUSINESS_TYPES = [
         ] },
       ] },
       { id: 'fish-meat', name: 'Fish, meat & poultry', leaves: [
-        { id: 'fish', name: 'Fish & seafood seller', items: [
+        { id: 'fish', name: 'Fish & seafood shop', items: [
           { name: 'Fresh fish (per kg)', kind: 'goods', rate: 350 },
           { name: 'Prawns / seafood (per kg)', kind: 'goods', rate: 500 },
           { name: 'Cleaned & cut service', kind: 'service', rate: 30 },

@@ -867,6 +867,14 @@
       "createdAt": "2026-12-02T11:03:51.713Z",
       "expiresAt": "2026-12-02T23:03:51.714Z",
       "revoked": false
+    },
+    "e1034c7647c4e04c91b2ca793a8e261b31ba61c391bea08e": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T11:09:38.614Z",
+      "expiresAt": "2026-12-02T23:09:38.614Z",
+      "revoked": false
     }
   },
   "seq": 7,
@@ -1120,6 +1128,19 @@
       },
       "action": "login.ok",
       "target": "PB001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU16-mx60xbcm",
+      "ts": "2026-12-02T11:09:38.614Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
       "result": "ok",
       "detail": ""
     }

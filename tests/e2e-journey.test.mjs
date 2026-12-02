@@ -166,7 +166,7 @@ test('e2e journey: admin → seller activation → paid bill → verification �
     method: 'POST', role: 'sell2',
     body: { docType: 'sales_bill', customer: { name: 'C', phone: '9' }, items: [{ desc: 'x', qty: 1, rate: 100 }] },
   });
-  assert.equal(blockedBill.status, 403, 'suspended seller cannot bill');
+  assert.ok([401, 403].includes(blockedBill.status), 'suspended provider cannot bill (session revoked or blocked)');
   await req('/api/admin/seller-status', { method: 'POST', role: 'adm', body: { sellerId: created.id, status: 'active', reason: 'review complete' } });
   // suspension revoked the seller's sessions (by design) — a fresh login is required
   await login('sell3', created.userId, '135790');

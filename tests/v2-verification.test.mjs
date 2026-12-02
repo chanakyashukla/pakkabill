@@ -191,6 +191,6 @@ test('server: access control unchanged — cross-seller and unauthorised regener
   const id = list.payments[0].id;
   await login('other', 'PB002', '2222');
   assert.equal((await req(`/api/document/pdf?id=${id}&regenerate=1`, { role: 'other' })).status, 403);
-  assert.equal((await req(`/api/document/pdf?id=${id}`, {})).status, 403, 'unauthenticated refused');
+  assert.equal((await req(`/api/document/pdf?id=${id}`, {})).status, 401, 'unauthenticated refused');
   assert.equal((await req(`/api/document/cancel`, { method: 'POST', role: 'other', body: { id, reason: 'x' } })).status, 403);
 });

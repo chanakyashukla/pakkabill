@@ -132,7 +132,7 @@ test('access control: seller isolation, unauthenticated refusal, admin allowance
   const id = list.payments[0].id;
 
   const anon = await req(`/api/document/pdf?id=${id}`);
-  assert.equal(anon.status, 403, 'unauthenticated refused');
+  assert.equal(anon.status, 401, 'unauthenticated refused');
 
   await login('other', 'PB002', '2222');
   const cross = await req(`/api/document/pdf?id=${id}`, { role: 'other' });

@@ -1,5 +1,5 @@
 /* PakkaBill — first-login guided tour (no dependencies).
-   Shows each part of the seller app with a short plain-language explanation.
+   Shows each part of the service provider app with a short plain-language explanation.
    Shown once automatically; replayable from Support. */
 window.PBTour = (() => {
   const steps = [

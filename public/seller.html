@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seller Dashboard — PakkaBill</title>
+<title>My Business — PakkaBill</title>
 <link rel="icon" href="/assets/logo.png">
-<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/app.css?v=0.7.4">
 </head>
 <body>
 <div class="app">
@@ -15,7 +15,7 @@
       <img src="/assets/logo.png" alt="PakkaBill">
       <div><div class="t">PakkaBill</div><div class="s">Har Payment Ka Pakka Bill.</div></div>
     </div>
-    <nav class="side-nav" id="side-nav" aria-label="Seller navigation">
+    <nav class="side-nav" id="side-nav" aria-label="Provider navigation">
       <a class="nav-item active" href="#dashboard"><span class="ic">▦</span><span data-i18n="nav_dashboard">Dashboard</span></a>
       <a class="nav-item" href="#create-bill"><span class="ic">₨</span><span data-i18n="nav_create">Create Bill</span></a>
       <a class="nav-item" href="#transactions"><span class="ic">⇄</span><span data-i18n="nav_transactions">Transactions</span></a>
@@ -32,7 +32,7 @@
       <a class="nav-item" href="#security"><span class="ic">⛨</span><span data-i18n="nav_security">Account &amp; Security</span></a>
       <a class="nav-item" href="#support"><span class="ic">✉</span><span data-i18n="nav_support">Support</span></a>
     </nav>
-    <div class="side-foot">PakkaBill — documentation platform.<br>Seller documents are generated here.</div>
+    <div class="side-foot">PakkaBill — documentation platform.<br>Your service documents are generated here.</div>
   </aside>
 
   <!-- ------------------------------------------------------- main -->
@@ -90,7 +90,7 @@
           ⏳ <b>Billing is locked</b> — your account is waiting for approval. Our team is
           cross-checking your details and documents; bills unlock the moment you are verified.
         </div>
-        <div class="alert info">PakkaBill's platform fee is the platform's service charge — it is <b>not GST or any government tax</b>, is borne by the seller, and is kept in your fee ledger.</div>
+        <div class="alert info">PakkaBill's platform fee is the platform's service charge — it is <b>not GST or any government tax</b>, is borne by you, and is kept in your fee ledger.</div>
 
         <div class="s-card">
           <h2 data-i18n="doc_type">1 · Document &amp; payment</h2>
@@ -111,7 +111,7 @@
             <div class="field">
               <label for="pay-basis" data-i18n="pay_confirm">Payment confirmation</label>
               <select id="pay-basis">
-                <option value="seller_confirmed">Recorded and confirmed by me (seller)</option>
+                <option value="seller_confirmed">Recorded and confirmed by me</option>
                 <option value="gateway_verified">Verified via payment gateway reference</option>
               </select>
               <div class="hint">Be accurate — documents state which one applies.</div>
@@ -146,7 +146,7 @@
           <div class="form-actions">
             <button class="btn btn-ghost btn-sm" id="add-item" data-i18n="add_line">＋ Add service line</button>
             <label style="display:flex;gap:8px;align-items:center;font-size:var(--fs-sm);font-weight:500">
-              <input type="checkbox" id="save-new-items" style="width:18px;min-height:18px" aria-label="<span data-i18n="save_new">Save new services to My Services</span>">
+              <input type="checkbox" id="save-new-items" style="width:18px;min-height:18px" aria-label="Save new services to My Services">
               <span data-i18n="save_new">Save new services to My Services</span>
             </label>
           </div>
@@ -175,7 +175,7 @@
 
         <div class="s-card">
           <h2 data-i18n="loc_area">4 · Sale / service location</h2>
-          <div class="card-sub">Where the sale or service happened — this can differ from your registered business address.</div>
+          <div class="card-sub">Where the service happened — this can differ from your registered business address.</div>
           <div class="form-grid">
             <div class="field" style="justify-content:flex-end">
               <button class="btn btn-ghost" id="gps-btn" data-i18n="loc_fetch">📍 Fetch GPS location</button>
@@ -572,11 +572,11 @@
   </div>
 </div>
 
-<script src="/js/api.js"></script>
-<script src="/js/i18n.js"></script>
-<script src="/js/ui.js"></script>
-<script src="/js/catalog-data.js"></script>
-<script src="/js/tour.js"></script>
-<script src="/js/seller-app.js"></script>
+<script src="/js/api.js?v=0.7.4"></script>
+<script src="/js/i18n.js?v=0.7.4"></script>
+<script src="/js/ui.js?v=0.7.4"></script>
+<script src="/js/catalog-data.js?v=0.7.4"></script>
+<script src="/js/tour.js?v=0.7.4"></script>
+<script src="/js/seller-app.js?v=0.7.4"></script>
 </body>
 </html>

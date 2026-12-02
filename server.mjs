@@ -373,7 +373,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { status: 'ok', time: new Date().toISOString(), mode: IS_PRODUCTION ? 'production' : 'development' });
     }
     if (route === '/api/me') {
-      if (!who) return json(res, 401, { error: 'Not logged in' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role === 'admin') {
         return json(res, 200, {
           role: 'admin', name: who.admin.name,
@@ -387,7 +387,8 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (route === '/api/bootstrap') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       if (who.pinChangeRequired) return json(res, 403, { error: 'PIN change required before using the dashboard', pinChangeRequired: true });
       const pays = db.payments.filter((p) => p.sellerId === who.seller.id).sort((a, b) => (b.paidAt || '').localeCompare(a.paidAt || ''));
       const quotes = db.quotations.filter((q) => q.sellerId === who.seller.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -397,7 +398,7 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ credential lifecycle
     if (route === '/api/account/pin' && req.method === 'POST') {
-      if (!who) return json(res, 403, { error: 'Not logged in' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       const b = await readBody(req);
       const account = who.role === 'admin' ? who.admin : who.seller;
       const pin = String(b.newPin || '');
@@ -416,7 +417,7 @@ const server = http.createServer(async (req, res) => {
       const revoked = revokeAllSessions(db, who.role === 'admin' ? 'admin' : 'seller', account.id);
       audit(who, 'credential.pin_changed', account.userId || account.id, 'ok', `${revoked} session(s) revoked`);
       saveDb();
-      // issue a fresh session so the seller is not logged out mid-change
+      // issue a fresh session so the account is not logged out mid-change
       const sid = newSession(db, who.role === 'admin'
         ? { role: 'admin', userId: account.id, pinChangeRequired: false }
         : { role: 'seller', sellerId: account.id, userId: account.id, pinChangeRequired: false });
@@ -426,7 +427,8 @@ const server = http.createServer(async (req, res) => {
 
     // seller response to an outstanding document request
     if (route === '/api/kyc/upload' && req.method === 'POST') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       const b = await readBody(req);
       const docRe = /^data:(image\/(png|jpeg|webp)|application\/pdf);base64,/;
       const saveUpload = (dataUrl, tag) => {
@@ -469,7 +471,7 @@ const server = http.createServer(async (req, res) => {
           id: 'R' + (db.resetRequests.length + 1), sellerId: seller.id,
           requestedAt: new Date().toISOString(), status: 'pending',
           phoneMatches: !!phoneMatches,
-          note: phoneMatches ? 'registered contact confirmed by the seller' : 'contact details do not match — enhanced verification required',
+          note: phoneMatches ? 'registered contact confirmed by the service provider' : 'contact details do not match — enhanced verification required',
         });
         audit({ id: seller.id, name: seller.brandName }, 'credential.recovery_requested', seller.userId, 'pending', phoneMatches ? '' : 'enhanced verification');
         saveDb();
@@ -477,7 +479,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, message: 'If this account exists, a recovery request has been recorded. An administrator will verify your identity and contact you through your registered details.' });
     }
     if (route === '/api/payments' && req.method === 'POST') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       if (who.pinChangeRequired) return json(res, 403, { error: 'Please set your new PIN first', pinChangeRequired: true });
       if (who.seller.status !== 'approved') return json(res, 403, { error: 'Verification pending — documents unlock after admin approval' });
       const b = await readBody(req);
@@ -522,7 +525,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, docNo: p.docNo, id: p.id, fee, feePct: pct });
     }
     if (route === '/api/quotations' && req.method === 'POST') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       if (who.pinChangeRequired) return json(res, 403, { error: 'Please set your new PIN first', pinChangeRequired: true });
       if (who.seller.status !== 'approved') return json(res, 403, { error: 'Verification pending — documents unlock after admin approval' });
       const b = await readBody(req);
@@ -547,7 +551,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, docNo: q.docNo, id: q.id });
     }
     if (route === '/api/expenses' && req.method === 'POST') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       const b = await readBody(req);
       if (!(Number(b.amount) > 0)) return json(res, 400, { error: 'Amount required' });
       db.expenses.push({
@@ -560,7 +565,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
     if (route === '/api/support' && req.method === 'POST') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       const b = await readBody(req);
       if (!String(b.subject || '').trim() || !String(b.message || '').trim()) {
         return json(res, 400, { error: 'Subject and message are required' });
@@ -576,7 +582,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, ticket: t });
     }
     if (route === '/api/support') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       const mine = (db.tickets || []).filter((t) => t.sellerId === who.seller.id)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       return json(res, 200, { tickets: mine });
@@ -584,7 +591,8 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ provider bill logo
     if (route === '/api/profile/logo') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       if (req.method === 'POST') {
         const b = await readBody(req);
         const m = String(b.imageDataUrl || '').match(/^data:(image\/(png|jpeg|webp));base64,(.*)$/);
@@ -626,7 +634,8 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ customer profile (v0.7.2)
     if (route === '/api/customers/profile') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       const name = String(url.searchParams.get('name') || '');
       const phone = String(url.searchParams.get('phone') || '');
       const norm = (v) => String(v || '').replace(/\D/g, '').slice(-10);
@@ -745,7 +754,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (route === '/api/profile/business-type' && req.method === 'POST') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       const b = await readBody(req);
       if (!b.catId) return json(res, 400, { error: 'Business category is required' });
       who.seller.businessType = {
@@ -757,7 +767,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (route === '/api/admin/sellers' && req.method === 'POST') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'seller.create');
       if (denied) { audit(who, 'seller.create', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
@@ -800,7 +811,8 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ products & services catalog
     if (route === '/api/products') {
-      if (!who || who.role !== 'seller') return json(res, 403, { error: 'Seller only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
       if (req.method === 'GET') {
         return json(res, 200, { products: who.seller.products || [] });
       }
@@ -841,7 +853,8 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ KYC document access (admin only)
     if (route.startsWith('/api/admin/kyc-doc/')) {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'kyc.view');
       if (denied) return json(res, 403, { error: denied });
       const s = db.sellers.find((x) => x.id === route.split('/').pop());
@@ -856,7 +869,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(file));
     }
     if (route === '/api/document') {
-      if (!who) return json(res, 403, { error: 'Not logged in' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       const id = url.searchParams.get('id');
       const isQ = (id || '').startsWith('Q');
       const p = (isQ ? db.quotations : db.payments).find((x) => x.id === id);
@@ -866,7 +879,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (route === '/api/document/pdf') {
       if (req.method !== 'GET') { res.writeHead(405, { Allow: 'GET' }); return res.end('Method Not Allowed'); }
-      if (!who) return json(res, 403, { error: 'Not logged in' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       const id = url.searchParams.get('id');
       const isQ = (id || '').startsWith('Q');
       const p = (isQ ? db.quotations : db.payments).find((x) => x.id === id);
@@ -902,7 +915,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(bytes);
     }
     if (route === '/api/document/cancel' && req.method === 'POST') {
-      if (!who) return json(res, 403, { error: 'Not logged in' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       const b = await readBody(req);
       const id = String(b.id || '');
       const isQ = id.startsWith('Q');
@@ -915,7 +928,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, status: statusOf(p), history: p.statusHistory });
     }
     if (route === '/api/document/supersede' && req.method === 'POST') {
-      if (!who) return json(res, 403, { error: 'Not logged in' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       const b = await readBody(req);
       const old = db.payments.find((x) => x.id === b.id) || db.quotations.find((x) => x.id === b.id);
       const rep = db.payments.find((x) => x.id === b.replacementId) || db.quotations.find((x) => x.id === b.replacementId);
@@ -926,7 +939,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, status: statusOf(old), supersededBy: old.supersededBy });
     }
     if (route === '/api/admin/overview') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'seller.view');
       if (denied) return json(res, 403, { error: denied });
       const sellers = db.sellers.map((s) => {
@@ -944,7 +958,8 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (route === '/api/admin/verify' && req.method === 'POST') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'kyc.review');
       if (denied) { audit(who, 'seller.verify', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
@@ -961,7 +976,8 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ seller lifecycle (release audit)
     if (route === '/api/admin/seller-status' && req.method === 'POST') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'seller.status');
       if (denied) { audit(who, 'seller.status', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
@@ -986,7 +1002,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (route === '/api/admin/request-docs' && req.method === 'POST') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'docs.request');
       if (denied) { audit(who, 'kyc.request_docs', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
@@ -1004,7 +1021,8 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ credential recovery (admin side)
     if (route === '/api/admin/resets') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'credential.reset');
       if (denied) return json(res, 403, { error: denied });
       const rows = (db.resetRequests || []).map((r) => ({
@@ -1017,7 +1035,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (route === '/api/admin/reset' && req.method === 'POST') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'credential.reset');
       if (denied) { audit(who, 'credential.reset', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
@@ -1051,7 +1070,8 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ staff & roles (super admin)
     if (route === '/api/admin/staff') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'staff.manage');
       if (denied) return json(res, 403, { error: denied });
       if (req.method === 'GET') {
@@ -1080,7 +1100,8 @@ const server = http.createServer(async (req, res) => {
 
     // ------------------------------------------------ audit trail
     if (route === '/api/admin/audit') {
-      if (!who || who.role !== 'admin') return json(res, 403, { error: 'Admin only' });
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'audit.view');
       if (denied) return json(res, 403, { error: denied });
       const limit = Math.min(500, Number(url.searchParams.get('limit') || 100));

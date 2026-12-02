@@ -73,7 +73,7 @@ test('design: branding preserved (navy/orange/logo/tagline)', () => {
 // ---------------------------------------------------------- accessibility (phase 8)
 test('a11y: visible focus, labels, non-colour status, aria', () => {
   assert.ok(css.includes(':focus-visible'), 'focus indicator');
-  assert.ok(html.includes('aria-label="Seller navigation"'), 'nav landmark labelled');
+  assert.ok(html.includes('aria-label="Provider navigation"'), 'nav landmark labelled');
   // every form control has a label or aria-label
   const controls = [...html.matchAll(/<(input|select|textarea)\b([^>]*)>/g)]
     .filter(([, , attrs]) => !attrs.includes('type="hidden"')); // hidden inputs are not user-facing
