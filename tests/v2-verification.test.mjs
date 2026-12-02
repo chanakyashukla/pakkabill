@@ -100,7 +100,7 @@ async function login(role, userId, pin) {
 }
 
 test('server: generated PDF carries production verification URL, never localhost', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const gen = await (await req('/api/payments', {
     method: 'POST', role: 'seller',
     body: {
@@ -121,7 +121,7 @@ test('server: generated PDF carries production verification URL, never localhost
 });
 
 test('server: repeated generation does not duplicate; regeneration versions without touching v1', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const list = await (await req('/api/bootstrap', { role: 'seller' })).json();
   const p = list.payments.find((x) => x.customer.name === 'Test Customer');
   const first = Buffer.from(await (await req(`/api/document/pdf?id=${p.id}`, { role: 'seller' })).arrayBuffer());
@@ -145,7 +145,7 @@ test('server: repeated generation does not duplicate; regeneration versions with
 });
 
 test('server: cancellation and supersede are recorded and reflected in verification', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const list = await (await req('/api/bootstrap', { role: 'seller' })).json();
   const p = list.payments.find((x) => x.customer.name === 'Test Customer');
   const doc = await (await req(`/api/document?id=${p.id}`, { role: 'seller' })).json();
@@ -175,7 +175,7 @@ test('server: cancellation and supersede are recorded and reflected in verificat
 });
 
 test('server: verification page privacy holds on v2 output', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const list = await (await req('/api/bootstrap', { role: 'seller' })).json();
   const p = list.payments.find((x) => x.customer.name === 'Test Customer');
   const doc = await (await req(`/api/document?id=${p.id}`, { role: 'seller' })).json();
@@ -186,10 +186,10 @@ test('server: verification page privacy holds on v2 output', async () => {
 });
 
 test('server: access control unchanged — cross-seller and unauthorised regeneration blocked', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const list = await (await req('/api/bootstrap', { role: 'seller' })).json();
   const id = list.payments[0].id;
-  await login('other', 'SELL002', '2222');
+  await login('other', 'PB002', '2222');
   assert.equal((await req(`/api/document/pdf?id=${id}&regenerate=1`, { role: 'other' })).status, 403);
   assert.equal((await req(`/api/document/pdf?id=${id}`, {})).status, 403, 'unauthenticated refused');
   assert.equal((await req(`/api/document/cancel`, { method: 'POST', role: 'other', body: { id, reason: 'x' } })).status, 403);

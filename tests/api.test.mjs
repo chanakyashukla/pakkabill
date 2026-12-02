@@ -54,14 +54,14 @@ async function login(role, userId, pin) {
 }
 
 test('auth: wrong credentials rejected, roles resolve correctly', async () => {
-  const bad = await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '0000' }, role: 'bad' });
+  const bad = await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '0000' }, role: 'bad' });
   assert.equal(bad.status, 401);
-  assert.equal(await login('seller', 'SELL001', '1111'), 'seller');
+  assert.equal(await login('seller', 'PB001', '1111'), 'seller');
   assert.equal(await login('admin', 'ADMIN001', '9876'), 'admin');
 });
 
 test('unpaid transaction rejection: no document without a received payment', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const zero = await req('/api/payments', {
     method: 'POST', role: 'seller',
     body: {
@@ -78,7 +78,7 @@ test('unpaid transaction rejection: no document without a received payment', asy
 });
 
 test('generation: real PDF downloads with correct headers; dedupe prevents duplicates', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const gen = await req('/api/payments', {
     method: 'POST', role: 'seller',
     body: {
@@ -108,7 +108,7 @@ test('generation: real PDF downloads with correct headers; dedupe prevents dupli
 });
 
 test('versioning: regeneration creates v2 and preserves the original file', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const list = await (await req('/api/bootstrap', { role: 'seller' })).json();
   const p = list.payments.find((x) => x.customer.name === 'Priya Nair');
   const first = Buffer.from(await (await req(`/api/document/pdf?id=${p.id}`, { role: 'seller' })).arrayBuffer());
@@ -127,14 +127,14 @@ test('versioning: regeneration creates v2 and preserves the original file', asyn
 });
 
 test('access control: seller isolation, unauthenticated refusal, admin allowance', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const list = await (await req('/api/bootstrap', { role: 'seller' })).json();
   const id = list.payments[0].id;
 
   const anon = await req(`/api/document/pdf?id=${id}`);
   assert.equal(anon.status, 403, 'unauthenticated refused');
 
-  await login('other', 'SELL002', '2222');
+  await login('other', 'PB002', '2222');
   const cross = await req(`/api/document/pdf?id=${id}`, { role: 'other' });
   assert.equal(cross.status, 403, "another seller's document refused");
 
@@ -144,13 +144,13 @@ test('access control: seller isolation, unauthenticated refusal, admin allowance
 });
 
 test('method discipline: PDF route is read-only GET', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const post = await req('/api/document/pdf?id=P1', { method: 'POST', role: 'seller' });
   assert.equal(post.status, 405);
 });
 
 test('pending seller cannot generate documents', async () => {
-  await login('other', 'SELL002', '2222');
+  await login('other', 'PB002', '2222');
   const res = await req('/api/payments', {
     method: 'POST', role: 'other',
     body: { docType: 'bill', customer: { name: 'A', phone: '9' }, items: [{ desc: 'x', qty: 1, rate: 100 }] },
@@ -159,7 +159,7 @@ test('pending seller cannot generate documents', async () => {
 });
 
 test('quotation: no fee, no PAID, estimate verification status', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const q = await (await req('/api/quotations', {
     method: 'POST', role: 'seller',
     body: {
@@ -186,7 +186,7 @@ test('quotation: no fee, no PAID, estimate verification status', async () => {
 });
 
 test('verification: privacy-filtered and read-only; invalid ids fail honestly', async () => {
-  await login('seller', 'SELL001', '1111');
+  await login('seller', 'PB001', '1111');
   const list = await (await req('/api/bootstrap', { role: 'seller' })).json();
   const p = list.payments[0];
   const doc = await (await req(`/api/document?id=${p.id}`, { role: 'seller' })).json();

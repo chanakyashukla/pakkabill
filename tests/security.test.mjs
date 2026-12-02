@@ -85,17 +85,17 @@ test('security: admin APIs never expose PINs or hashes', async () => {
 // ---------------------------------------------------------- lockout & sessions
 test('security: login rate limiting and lockout', async () => {
   for (let i = 0; i < 3; i++) {
-    const res = await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '9999' }, role: 'x' + i });
+    const res = await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '9999' }, role: 'x' + i });
     assert.equal(res.status, 401);
   }
-  const locked = await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '1111' }, role: 'lk' });
+  const locked = await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'lk' });
   assert.equal(locked.status, 429, 'account locked after repeated failures — even the right PIN is refused');
   const j = await locked.json();
   assert.match(j.error, /locked|Try again/i);
 });
 
 test('security: sessions expire', async () => {
-  const r = await login('exp', 'SELL002', '2222');
+  const r = await login('exp', 'PB002', '2222');
   assert.ok(r);
   await new Promise((res) => setTimeout(res, 2200)); // > configured 1.8s session life
   const me = await req('/api/me', { role: 'exp' });
@@ -178,13 +178,13 @@ test('security: recovery flow — mismatched contact requires enhanced verificat
   await login('adm', 'ADMIN001', '9876');
   // seller requests recovery with a WRONG phone number
   const reqRes = await req('/api/recovery', {
-    method: 'POST', body: { userId: 'SELL002', phone: '+91 00000 00000' },
+    method: 'POST', body: { userId: 'PB002', phone: '+91 00000 00000' },
   });
   assert.equal(reqRes.status, 200);
   assert.match((await reqRes.json()).message, /If this account exists/i, 'response is generic — no account enumeration');
 
   const { resets } = await (await req('/api/admin/resets', { role: 'adm' })).json();
-  const pending = resets.find((r) => r.seller?.userId === 'SELL002' && r.status === 'pending');
+  const pending = resets.find((r) => r.seller?.userId === 'PB002' && r.status === 'pending');
   assert.ok(pending, 'request visible to admin');
   assert.equal(pending.phoneMatches, false, 'mismatch recorded');
 
@@ -204,14 +204,14 @@ test('security: recovery flow — mismatched contact requires enhanced verificat
 });
 
 test('security: temporary credential expiry is enforced', async () => {
-  // SELL002 now has a fresh temp PIN from the reset above — it must work
+  // PB002 now has a fresh temp PIN from the reset above — it must work
   await login('adm', 'ADMIN001', '9876');
   const { resets } = await (await req('/api/admin/resets', { role: 'adm' })).json();
   assert.ok(resets.find((r) => r.status === 'completed'), 'reset completed');
   // expiry enforcement is by timestamp — verify a seller created long ago with
   // an expired stamp cannot use a temporary credential
   const db = JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
-  const s = db.sellers.find((x) => x.userId === 'SELL001');
+  const s = db.sellers.find((x) => x.userId === 'PB001');
   assert.ok(isHashed(s.pinHash), 'permanent credential hashed');
   assert.equal(s.pin, undefined);
 });

@@ -31,7 +31,7 @@ const png = 'data:image/png;base64,' + Buffer.from('demo-pan-document-bytes').to
 const png2 = 'data:image/png;base64,' + Buffer.from('demo-aadhaar-document-bytes').toString('base64');
 const SIGNUP = {
   brandName: 'Kumar Mobile Repair', ownerName: 'Ravi Kumar', pan: 'FGHJK5678L',
-  phone: '+91 98222 33444', userId: 'KUMAR1', pin: '4321', pin2: '4321',
+  phone: '+91 98222 33444', userId: 'PB901', pin: '4321', pin2: '4321',
   sellerType: 'fixed_shop', address: 'Navi Mumbai', pinCode: '400703',
   aadhaarLast4: '1234', consent: true,
   businessType: { catId: 'repair', subId: 'device-repair', leafId: 'mobile-laptop', label: 'Repair · device repair · mobile & laptop' },
@@ -59,11 +59,11 @@ test('signup: new seller creates an account waiting for approval', async () => {
   assert.equal(res.status, 200);
   const r = await res.json();
   assert.equal(r.status, 'pending');
-  assert.equal(r.userId, 'KUMAR1');
+  assert.equal(r.userId, 'PB901');
   assert.match(r.message, /waiting for approval/i);
   assert.match(r.message, /log in now/i, 'applicant may log in immediately');
 
-  await login('ku', 'KUMAR1', '4321');
+  await login('ku', 'PB901', '4321');
   const me = await (await req('/api/me', { role: 'ku' })).json();
   assert.equal(me.status, 'pending', 'account shows pending state');
   assert.equal(me.seller.businessType.leafId, 'mobile-laptop', 'business type saved');
@@ -79,29 +79,29 @@ test('signup: new seller creates an account waiting for approval', async () => {
 test('signup: both PAN and Aadhaar documents are mandatory', async () => {
   const noDocs = await req('/api/signup', {
     method: 'POST',
-    body: { ...SIGNUP, userId: 'NODOC1', pan: 'ABCDE9999Z', phone: '+91 90000 00011', documentPanDataUrl: '', documentAadhaarDataUrl: '' },
+    body: { ...SIGNUP, userId: 'PB902', pan: 'ABCDE9999Z', phone: '+91 90000 00011', documentPanDataUrl: '', documentAadhaarDataUrl: '' },
   });
   assert.equal(noDocs.status, 400);
   assert.match((await noDocs.json()).error, /PAN card and your Aadhaar card/);
 
   const onlyOne = await req('/api/signup', {
     method: 'POST',
-    body: { ...SIGNUP, userId: 'ONEDOC', pan: 'ABCDE9999Z', phone: '+91 90000 00012', documentAadhaarDataUrl: '' },
+    body: { ...SIGNUP, userId: 'PB903', pan: 'ABCDE9999Z', phone: '+91 90000 00012', documentAadhaarDataUrl: '' },
   });
   assert.equal(onlyOne.status, 400, 'one document is not enough');
 });
 
 test('signup: validation — bad PAN, PIN mismatch, duplicate PAN and phone', async () => {
-  assert.equal((await req('/api/signup', { method: 'POST', body: { ...SIGNUP, pan: 'BADPAN', userId: 'USR001' } })).status, 400);
-  assert.equal((await req('/api/signup', { method: 'POST', body: { ...SIGNUP, userId: 'USR002', pin: '1111', pin2: '2222' } })).status, 400);
-  const dupPan = await req('/api/signup', { method: 'POST', body: { ...SIGNUP, userId: 'USR003', phone: '+91 90000 00001' } });
+  assert.equal((await req('/api/signup', { method: 'POST', body: { ...SIGNUP, pan: 'BADPAN', userId: 'PB911' } })).status, 400);
+  assert.equal((await req('/api/signup', { method: 'POST', body: { ...SIGNUP, userId: 'PB912', pin: '1111', pin2: '2222' } })).status, 400);
+  const dupPan = await req('/api/signup', { method: 'POST', body: { ...SIGNUP, userId: 'PB913', phone: '+91 90000 00001' } });
   assert.equal(dupPan.status, 409);
   assert.match((await dupPan.json()).error, /already exists/);
-  const dupPhone = await req('/api/signup', { method: 'POST', body: { ...SIGNUP, pan: 'ABCDE9999Z', userId: 'USR004' } });
+  const dupPhone = await req('/api/signup', { method: 'POST', body: { ...SIGNUP, pan: 'ABCDE9999Z', userId: 'PB914' } });
   assert.equal(dupPhone.status, 409);
-  const dupUser = await req('/api/signup', { method: 'POST', body: { ...SIGNUP, pan: 'ABCDE9999Z', phone: '+91 90000 00009', userId: 'KUMAR1' } });
+  const dupUser = await req('/api/signup', { method: 'POST', body: { ...SIGNUP, pan: 'ABCDE9999Z', phone: '+91 90000 00009', userId: 'PB901' } });
   assert.equal(dupUser.status, 409, 'User ID must be unique');
-  const noConsent = await req('/api/signup', { method: 'POST', body: { ...SIGNUP, pan: 'QRSTU6789V', phone: '+91 90000 00010', userId: 'USR005', consent: false } });
+  const noConsent = await req('/api/signup', { method: 'POST', body: { ...SIGNUP, pan: 'QRSTU6789V', phone: '+91 90000 00010', userId: 'PB915', consent: false } });
   assert.equal(noConsent.status, 400, 'consent is required');
 });
 
@@ -144,7 +144,7 @@ test('admin: creates a seller with a one-time credential and approves signups', 
 });
 
 test('products: catalog CRUD and suggestions feed', async () => {
-  await login('ku', 'KUMAR1', '4321');
+  await login('ku', 'PB901', '4321');
   const add = await (await req('/api/products', {
     method: 'POST', role: 'ku',
     body: { name: 'Screen replacement — 15.6" HD', kind: 'goods', rate: 4500, note: 'original part' },
@@ -164,8 +164,8 @@ test('products: catalog CRUD and suggestions feed', async () => {
 
   // catalog is per-seller
   await login('adm', 'ADMIN001', '9876');
-  await login('nv', 'SELL004', '000000').catch(() => {});
-  await login('nv2', 'SELL001', '1111');
+  await login('nv', 'PB004', '000000').catch(() => {});
+  await login('nv2', 'PB001', '1111');
   assert.equal((await (await req('/api/products', { role: 'nv2' })).json()).products.length, 0, 'other sellers see their own catalog');
 });
 
@@ -174,7 +174,7 @@ test('kyc: both documents stored, admin-only access per document', async () => {
     method: 'POST',
     body: {
       ...SIGNUP, brandName: 'Iyer Electronics', ownerName: 'Meera Iyer',
-      pan: 'LMNOP3456Q', phone: '+91 98333 44444', userId: 'IYER1', pin: '5555', pin2: '5555',
+      pan: 'LMNOP3456Q', phone: '+91 98333 44444', userId: 'PB904', pin: '5555', pin2: '5555',
     },
   });
   assert.equal(res.status, 200);
@@ -215,7 +215,7 @@ test('business type: taxonomy provides respected categories and suggestions', as
   assert.ok(data.includes('Haircut — men') && data.includes('Puncture repair'), 'practical service suggestions present');
 
   // seller can update their business type and receive recommendations
-  await login('ku', 'KUMAR1', '4321');
+  await login('ku', 'PB901', '4321');
   const set = await req('/api/profile/business-type', {
     method: 'POST', role: 'ku',
     body: { catId: 'grooming', subId: 'barber', leafId: 'barber-core', label: 'Grooming · barber' },

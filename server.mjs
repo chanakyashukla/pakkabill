@@ -42,7 +42,7 @@ function seedDb() {
     admins: [{ id: 'A1', userId: 'ADMIN001', pin: '9876', name: 'Platform Admin' }],
     sellers: [
       {
-        id: 'S1', userId: 'SELL001', pin: '1111', status: 'approved',
+        id: 'S1', userId: 'PB001', pin: '1111', status: 'approved',
         brandName: 'Sharma Electricals', enterpriseName: 'Sharma Electricals & Repair Works',
         ownerName: 'Rakesh Sharma', pan: 'ABCDE1234F', aadhaarLast4: '4321',
         phone: '+91 98110 12345', email: 'sharma.electricals@example.com',
@@ -50,7 +50,7 @@ function seedDb() {
         joinedAt: '2026-10-12',
       },
       {
-        id: 'S2', userId: 'SELL002', pin: '2222', status: 'pending',
+        id: 'S2', userId: 'PB002', pin: '2222', status: 'pending',
         brandName: 'Verma Ji Chaap Cart', enterpriseName: 'Verma Ji Chaap Cart (mobile unit)',
         ownerName: 'Suresh Verma', pan: 'FGHIJ5678K', aadhaarLast4: '8765',
         phone: '+91 99100 22222', email: '',
@@ -125,6 +125,27 @@ db.resetRequests = db.resetRequests || [];
   for (const s of Object.values(db.sessions)) {
     if (!s.expiresAt) { s.expiresAt = new Date(Date.now() + 12 * 3600000).toISOString(); s.revoked = false; }
   }
+  // User IDs: service providers are identified with the PB (PakkaBill service
+  // provider) prefix — legacy SELL* ids are renamed once, audited
+  let renamed = 0;
+  for (const s2 of db.sellers) {
+    if (/^SELL/i.test(s2.userId || '')) {
+      const old = s2.userId;
+      let next = 'PB' + String(s2.userId).replace(/^SELL/i, '');
+      while (db.sellers.some((x) => x !== s2 && x.userId === next) || db.admins.some((x) => x.userId === next)) next += 'X';
+      s2.userId = next;
+      renamed++;
+      db.audit = db.audit || [];
+      db.audit.push({
+        id: 'AU-migrate-uid-' + Date.now().toString(36) + renamed, ts: new Date().toISOString(),
+        actor: { type: 'system', id: '-', name: 'migration' },
+        action: 'seller.userid_reprefixed', target: old + ' -> ' + next, result: 'ok',
+        detail: 'service-provider User IDs carry the PB prefix (no selling terminology)',
+      });
+      changed = true;
+    }
+  }
+
   // record integrity: ONE-TIME financial-core baseline (migration v2).
   // After this runs, a mismatching hash is tampering and must stay visible —
   // the migration never self-heals integrity again.
@@ -270,7 +291,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {
         demoMode,
         demoHint: demoMode
-          ? 'Demo access — Seller: <b>SELL001 / 1111</b> · Pending: <b>SELL002 / 2222</b> · Admin: <b>ADMIN001 / 9876</b>'
+          ? 'Demo access — Service provider: <b>PB001 / 1111</b> · Pending: <b>PB002 / 2222</b> · Admin: <b>ADMIN001 / 9876</b>'
           : '',
       });
     }
@@ -572,7 +593,7 @@ const server = http.createServer(async (req, res) => {
       if (!brandName || !b.ownerName || !pan || !phone || !userId || !pin) {
         return json(res, 400, { error: 'Business name, owner name, PAN, phone, User ID and PIN are required' });
       }
-      if (!/^[A-Z0-9_]{4,16}$/.test(userId)) return json(res, 400, { error: 'User ID: 4–16 letters, numbers or underscore' });
+      if (!/^PB[A-Z0-9_]{2,14}$/.test(userId)) return json(res, 400, { error: 'User ID must start with PB (PakkaBill service provider) — e.g. PB101' });
       if (!/^\d{4,8}$/.test(pin)) return json(res, 400, { error: 'PIN must be 4–8 digits' });
       if (pin !== String(b.pin2 || pin)) return json(res, 400, { error: 'PIN confirmation does not match' });
       if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return json(res, 400, { error: 'Please enter a valid PAN (e.g. ABCDE1234F)' });
@@ -657,7 +678,7 @@ const server = http.createServer(async (req, res) => {
       if (db.sellers.find((s) => String(s.phone || '').replace(/\D/g, '') === String(b.phone).replace(/\D/g, ''))) { audit(who, 'seller.create', b.phone, 'rejected', 'duplicate phone'); return json(res, 409, { error: 'A seller with this phone already exists' }); }
       db.seq += 1;
       const id = 'S' + db.seq;
-      const userId = 'SELL' + String(100 + db.seq).slice(-3);
+      const userId = 'PB' + String(100 + db.seq).slice(-3);
       const tempPin = String(crypto.randomInt(100000, 1000000)); // one-time credential
       const seller = {
         id, userId, status: 'pending', createdBy: 'admin',

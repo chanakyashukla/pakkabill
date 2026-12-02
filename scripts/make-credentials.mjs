@@ -54,17 +54,17 @@ heading('ADMIN CONSOLE');
 row('Address', 'http://localhost:8100/admin.html');
 row('User ID', 'ADMIN001', true);
 row('PIN', '9876', true);
-row('Role', 'Super admin (verification queue, seller registry, fee ledger)');
+row('Role', 'Super admin (verification queue, provider registry, fee ledger)');
 
-heading('DEMO SELLER ACCOUNTS (seed data)');
-row('Seller login', 'http://localhost:8100/login.html');
-row('Verified seller', 'SELL001  ·  PIN 1111', true);
-row('Pending seller', 'SELL002  ·  PIN 2222', true);
+heading('DEMO SERVICE PROVIDER ACCOUNTS (seed data)');
+row('Provider login', 'http://localhost:8100/login.html');
+row('Verified service provider', 'PB001  ·  PIN 1111', true);
+row('Pending provider', 'PB002  ·  PIN 2222', true);
 
 heading('BILLING RULES IN EFFECT');
-row('Platform fee', '2% on bills of ₹1,000 and above · 3% below (seller-borne)');
+row('Platform fee', '2% on bills of ₹1,000 and above · 3% below (borne by the service provider)');
 row('Paid-only rule', 'Documents generate only after payment is received');
-row('Documents', 'Sales Bill · Payment Receipt · Advance Receipt · Quotation · Tax Invoice (GST)');
+row('Documents', 'Service Bill · Payment Receipt · Advance Receipt · Quotation · Tax Invoice (GST)');
 
 heading('NOTES');
 row('Server start', 'double-click ▶ Start PakkaBill.command  (or: cd ~/Documents/PakkaBill/App && node server.mjs)');

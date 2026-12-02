@@ -2,7 +2,7 @@
 // production logic (production records live in data/db.json demo seed).
 export function makeSeller(over = {}) {
   return {
-    id: 'S9', userId: 'SELL009', pin: '9999', status: 'approved',
+    id: 'S9', userId: 'PB909', pin: '9999', status: 'approved',
     brandName: 'Sharma Electricals', enterpriseName: 'Sharma Electricals & Repair Works',
     ownerName: 'Rakesh Sharma', pan: 'ABCDE1234F', aadhaarLast4: '4321',
     phone: '+91 98110 12345',

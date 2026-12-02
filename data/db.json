@@ -12,7 +12,7 @@
   "sellers": [
     {
       "id": "S1",
-      "userId": "SELL001",
+      "userId": "PB001",
       "status": "approved",
       "brandName": "Sharma Electricals",
       "enterpriseName": "Sharma Electricals & Repair Works",
@@ -32,7 +32,7 @@
     },
     {
       "id": "S2",
-      "userId": "SELL002",
+      "userId": "PB002",
       "status": "approved",
       "brandName": "Verma Ji Chaap Cart",
       "enterpriseName": "Verma Ji Chaap Cart (mobile unit)",
@@ -52,7 +52,7 @@
     },
     {
       "id": "S6",
-      "userId": "SELL106",
+      "userId": "PB106",
       "status": "approved",
       "createdBy": "admin",
       "pinHash": "scrypt$16384$NzTtPVPdk/RHE1PCETd1WA==$/fgb0cIva3fV+AQNLtSMiMoUw8sig99TOOF2jY7BjF0=",
@@ -790,6 +790,24 @@
       "createdAt": "2026-11-25T17:12:50.136Z",
       "expiresAt": "2026-11-26T05:12:50.137Z",
       "revoked": true
+    },
+    "27eb5881c228a9596e23ed8d1e9888b6cec64a03663645a5": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T10:24:51.284Z",
+      "expiresAt": "2026-12-02T22:24:51.284Z",
+      "revoked": false
+    },
+    "7c1af41a0e9d5ad1803f4a3d6206090b143fcf9faa7972ba": {
+      "role": "seller",
+      "sellerId": "S1",
+      "userId": "S1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T10:26:12.831Z",
+      "expiresAt": "2026-12-02T22:26:12.831Z",
+      "revoked": false
     }
   },
   "seq": 6,
@@ -873,6 +891,84 @@
       "target": "5 record(s)",
       "result": "ok",
       "detail": "one-time financial-core integrity baseline (migration v2) — mismatches after this are treated as tampering"
+    },
+    {
+      "id": "AU7-mx5zbpsk",
+      "ts": "2026-12-02T10:24:51.284Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "login.ok",
+      "target": "SELL001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU-migrate-uid-mx5zdfjn1",
+      "ts": "2026-12-02T10:26:11.315Z",
+      "actor": {
+        "type": "system",
+        "id": "-",
+        "name": "migration"
+      },
+      "action": "seller.userid_reprefixed",
+      "target": "SELL001 -> PB001",
+      "result": "ok",
+      "detail": "service-provider User IDs carry the PB prefix (no selling terminology)"
+    },
+    {
+      "id": "AU-migrate-uid-mx5zdfjo2",
+      "ts": "2026-12-02T10:26:11.316Z",
+      "actor": {
+        "type": "system",
+        "id": "-",
+        "name": "migration"
+      },
+      "action": "seller.userid_reprefixed",
+      "target": "SELL002 -> PB002",
+      "result": "ok",
+      "detail": "service-provider User IDs carry the PB prefix (no selling terminology)"
+    },
+    {
+      "id": "AU-migrate-uid-mx5zdfjo3",
+      "ts": "2026-12-02T10:26:11.316Z",
+      "actor": {
+        "type": "system",
+        "id": "-",
+        "name": "migration"
+      },
+      "action": "seller.userid_reprefixed",
+      "target": "SELL106 -> PB106",
+      "result": "ok",
+      "detail": "service-provider User IDs carry the PB prefix (no selling terminology)"
+    },
+    {
+      "id": "AU11-mx5zdgpr",
+      "ts": "2026-12-02T10:26:12.831Z",
+      "actor": {
+        "type": "seller",
+        "id": "S1",
+        "name": "Sharma Electricals"
+      },
+      "action": "login.ok",
+      "target": "PB001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU12-mx5zdgq2",
+      "ts": "2026-12-02T10:26:12.842Z",
+      "actor": {
+        "type": "seller",
+        "id": "-",
+        "name": "SELL001"
+      },
+      "action": "login.failed",
+      "target": "SELL001",
+      "result": "denied",
+      "detail": ""
     }
   ],
   "resetRequests": [],

@@ -126,7 +126,7 @@ test('marketing: welcome page carries no production/internal notes', () => {
   ]) {
     assert.ok(!indexHtml.toLowerCase().includes(banned.toLowerCase()), 'must not contain: ' + banned);
   }
-  for (const banned of ['Prototype demo logins', 'SELL001', 'ADMIN001']) {
+  for (const banned of ['Prototype demo logins', 'PB001', 'ADMIN001']) {
     assert.ok(!loginHtml.includes(banned), 'login page must not hardcode: ' + banned);
   }
   assert.ok(!billHtml.includes('PakkaBill ledger'), 'no internal ledger note on customer documents');
@@ -182,7 +182,7 @@ test.before(async () => {
 test.after(() => { proc?.kill(); fs.rmSync(dataDir, { recursive: true, force: true }); });
 
 test('functional: expense with category and reference is recorded', async () => {
-  await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '1111' }, role: 's' });
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 's' });
   const res = await req('/api/expenses', {
     method: 'POST', role: 's',
     body: { amount: 250, category: 'cost_of_goods', note: 'Wire spool', reference: 'BILL/221', date: '2026-11-05' },
@@ -234,7 +234,7 @@ test('functional: support ticket round-trip is seller-scoped', async () => {
   const list = await (await req('/api/support', { role: 's' })).json();
   assert.equal(list.tickets.length, 1);
   assert.equal(list.tickets[0].subject, 'Forgot PIN');
-  await req('/api/login', { method: 'POST', body: { userId: 'SELL002', pin: '2222' }, role: 'o' });
+  await req('/api/login', { method: 'POST', body: { userId: 'PB002', pin: '2222' }, role: 'o' });
   const other = await (await req('/api/support', { role: 'o' })).json();
   assert.equal(other.tickets.length, 0, "other seller cannot see this ticket");
 });
@@ -256,7 +256,7 @@ test('functional: full-payment rule still enforced for sales bills', async () =>
 
 // ---------------------------------------------------------- document verification
 test('verification: public verify API answers by code and by document number', async () => {
-  await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '1111' }, role: 'v' });
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'v' });
   const gen = await (await req('/api/payments', {
     method: 'POST', role: 'v',
     body: {
@@ -300,7 +300,7 @@ test('verification: website has the Verify a Bill entry points', () => {
 });
 
 test('verification: integrity guards the financial core — tamper detected, bookkeeping safe', async () => {
-  await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '1111' }, role: 'i' });
+  await req('/api/login', { method: 'POST', body: { userId: 'PB001', pin: '1111' }, role: 'i' });
   const gen = await (await req('/api/payments', {
     method: 'POST', role: 'i',
     body: {
