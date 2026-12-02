@@ -1,0 +1,14 @@
+{
+  "name": "pakkabill",
+  "version": "1.0.0",
+  "description": "PakkaBill — service-business payment documentation platform (service bills, quotations, QR verification). Node.js stdlib, zero dependencies.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

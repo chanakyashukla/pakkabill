@@ -1,0 +1,20 @@
+# Render blueprint — connect the GitHub repo and this config is applied
+# automatically (Render dashboard -> New -> Blueprint -> select this repo).
+services:
+  - type: web
+    name: pakkabill
+    runtime: node
+    plan: free
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: PAKKABILL_ENV
+        value: production
+      # QR/verification links in every bill point here. If Render assigns a
+      # different URL (e.g. pakkabill-abc12.onrender.com), update this value
+      # in the Render dashboard -> Environment and restart.
+      - key: PUBLIC_APP_URL
+        value: https://pakkabill.onrender.com
+      - key: PAKKABILL_HOST
+        value: 0.0.0.0

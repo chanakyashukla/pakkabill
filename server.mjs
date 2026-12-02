@@ -33,7 +33,10 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const DOCS_DIR = path.join(DATA_DIR, 'documents');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const LOGO_FILE = path.join(PUB, 'assets', 'logo.png');
-const PORT = Number(process.env.PAKKABILL_PORT || process.argv[2] || 8100);
+// PAKKABILL_PORT/argv win (local + tests); PORT is the hosting-provider
+// convention (Render/Fly/Heroku all inject PORT) — without this the app
+// would listen on8100 while the platform expects its own port -> deploy fails
+const PORT = Number(process.env.PAKKABILL_PORT || process.argv[2] || process.env.PORT || 8100);
 
 // Public URL = where QR/verification links point. Validated ONCE at boot so a
 // bad production config (http, localhost, private IP) fails immediately with a
