@@ -101,7 +101,7 @@ test('e2e journey: admin → seller activation → paid bill → verification �
       location: { pin: '400703', label: 'Navi Mumbai (mobile service)' },
     },
   })).json();
-  assert.equal(gen.fee, 90, '2% fee on ₹4,500 received');
+  assert.equal(gen.fee, 225, '5% fee on ₹4,500 received');
 
   // 8 — seller downloads the genuine PDF
   const pdf = await req(`/api/document/pdf?id=${gen.id}&download=1`, { role: 'sell' });
@@ -145,7 +145,7 @@ test('e2e journey: admin → seller activation → paid bill → verification �
   const issued = await (await req('/api/admin/reset', {
     method: 'POST', role: 'adm', body: { id: pending.id, approve: true },
   })).json();
-  assert.equal(issued.tempPin.length, 6);
+  assert.equal(issued.tempPin.length, 4);
   assert.ok(issued.revokedSessions >= 1, 'existing sessions revoked on reset');
 
   // 13 — seller logs in with the new temp credential → forced change again

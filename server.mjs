@@ -350,6 +350,7 @@ const server = http.createServer(async (req, res) => {
         // temporary credential: single use, forces replacement at first login
         seller.tempPinConsumedAt = new Date().toISOString();
       }
+      (account.credential = account.credential || {}).lastLoginAt = new Date().toISOString();
       const pinChangeRequired = okTemp && !okPerm ? true : !!account.mustChangePin;
       const sid = newSession(db, admin
         ? { role: 'admin', userId: admin.id, pinChangeRequired }
@@ -779,9 +780,10 @@ const server = http.createServer(async (req, res) => {
       db.seq += 1;
       const id = 'S' + db.seq;
       const userId = 'PB' + String(100 + db.seq).slice(-3);
-      const tempPin = String(crypto.randomInt(100000, 1000000)); // one-time credential
+      const tempPin = String(crypto.randomInt(1000, 10000)); // one-time 4-digit credential
       const seller = {
         id, userId, status: 'pending', createdBy: 'admin',
+        credential: { tempIssuedAt: new Date().toISOString() },
         pinHash: hashPin(tempPin), mustChangePin: true,
         tempPinHash: hashPin(tempPin),
         tempPinExpiresAt: new Date(Date.now() + 72 * 3600000).toISOString(),
@@ -1019,6 +1021,86 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
 
+    // ------------------------------------------------ provider profile (admin)
+    if (route === '/api/admin/provider') {
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
+      const denied = requirePerm(who.admin, 'seller.view');
+      if (denied) return json(res, 403, { error: denied });
+      const s1 = db.sellers.find((x) => x.id === url.searchParams.get('id'));
+      if (!s1) return json(res, 404, { error: 'Provider not found' });
+      const pays = db.payments.filter((x) => x.sellerId === s1.id).sort((a, b) => String(b.paidAt || '').localeCompare(String(a.paidAt || '')));
+      const quotes = db.quotations.filter((x) => x.sellerId === s1.id);
+      const fees = pays.reduce((x, p) => x + (p.fee || 0), 0);
+      return json(res, 200, {
+        provider: safeSeller(s1),
+        kyc: {
+          panDoc: !!(s1.kyc?.panDocFile || s1.kyc?.docFile),
+          aadhaarDoc: !!s1.kyc?.aadhaarDocFile,
+          requestedDocs: s1.kyc?.requestedDocs || null,
+          reverificationRequired: !!s1.kyc?.reverificationRequired,
+        },
+        credential: {
+          userId: s1.userId,
+          mustChangePin: !!s1.mustChangePin,
+          tempIssuedAt: s1.credential?.tempIssuedAt || null,
+          tempPinConsumedAt: s1.tempPinConsumedAt || null,
+          lastResetAt: s1.credential?.lastResetAt || null,
+          lastResetBy: s1.credential?.lastResetBy || null,
+          lastLoginAt: s1.credential?.lastLoginAt || null,
+          lockStatus: lockStatus('login:' + s1.userId),
+        },
+        stats: {
+          documents: pays.length + quotes.length, bills: pays.length, estimates: quotes.length,
+          collections: Math.round(pays.reduce((x, p) => x + (p.advanceReceived ?? p.total ?? 0), 0) * 100) / 100,
+          fees: Math.round(fees * 100) / 100,
+        },
+        bills: pays.map((x) => ({
+          id: x.id, docNo: x.docNo, date: String(x.paidAt || x.createdAt || '').slice(0, 10),
+          customer: x.customer?.name || '', amount: x.advanceReceived ?? x.total,
+          status: statusOf(x),
+        })),
+        audit: db.audit.filter((a) => a.target === s1.userId || (a.actor && a.actor.id === s1.id)).slice(-15).reverse(),
+      });
+    }
+
+    if (route === '/api/admin/provider-profile' && req.method === 'POST') {
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
+      const denied = requirePerm(who.admin, 'seller.update');
+      if (denied) { audit(who, 'provider.profile_edit', '-', 'denied', denied); return json(res, 403, { error: denied }); }
+      const b = await readBody(req);
+      const s1 = db.sellers.find((x) => x.id === b.sellerId);
+      if (!s1) return json(res, 404, { error: 'Provider not found' });
+      const changed = [];
+      const identityChanged = [];
+      const mapField = { brandName: 'brandName', enterpriseName: 'enterpriseName', category: 'category',
+        sellerType: 'sellerType', email: 'email', address: 'address', pinCode: 'pinCode',
+        ownerName: 'ownerName', pan: 'pan', phone: 'phone' };
+      for (const [key, field] of Object.entries(mapField)) {
+        if (b[key] === undefined) continue;
+        const next = String(b[key]).trim();
+        const prev = field === 'pinCode' ? s1.location?.pin : field === 'address' ? s1.location?.label : s1[field];
+        if (next === String(prev || '')) continue;
+        if (field === 'pinCode') { s1.location = { ...(s1.location || {}), pin: next }; }
+        else if (field === 'address') { s1.location = { ...(s1.location || {}), label: next }; }
+        else s1[field] = next;
+        changed.push(key);
+        if (['ownerName', 'pan', 'phone'].includes(key)) identityChanged.push(key);
+      }
+      if (!changed.length) return json(res, 200, { ok: true, changed: [] });
+      if (identityChanged.length) {
+        // verified identity details are never silently altered
+        s1.kyc = s1.kyc || {};
+        s1.kyc.reverificationRequired = true;
+        s1.kyc.reverificationReason = 'Identity fields updated by administrator: ' + identityChanged.join(', ');
+      }
+      saveDb();
+      audit(who, 'provider.profile_edited', s1.userId, 'ok',
+        'updated: ' + changed.join(', ') + (identityChanged.length ? ' | RE-VERIFICATION REQUIRED' : ''));
+      return json(res, 200, { ok: true, changed, reverificationRequired: identityChanged.length > 0 });
+    }
+
     // ------------------------------------------------ credential recovery (admin side)
     if (route === '/api/admin/resets') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
@@ -1032,6 +1114,32 @@ const server = http.createServer(async (req, res) => {
           : null,
       })).sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
       return json(res, 200, { resets: rows });
+    }
+
+    if (route === '/api/admin/reset-pin' && req.method === 'POST') {
+      if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
+      if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
+      const denied = requirePerm(who.admin, 'credential.reset');
+      if (denied) { audit(who, 'credential.reset', '-', 'denied', denied); return json(res, 403, { error: denied }); }
+      const b = await readBody(req);
+      const s1 = db.sellers.find((x) => x.id === b.sellerId);
+      if (!s1) return json(res, 404, { error: 'Provider not found' });
+      if (!String(b.reason || '').trim()) return json(res, 400, { error: 'A reason is required' });
+      const tempPin = String(crypto.randomInt(1000, 10000)); // one-time 4-digit credential
+      s1.tempPinHash = hashPin(tempPin);
+      s1.tempPinExpiresAt = new Date(Date.now() + 72 * 3600000).toISOString();
+      s1.mustChangePin = true;
+      s1.credential = s1.credential || {};
+      s1.credential.lastResetAt = new Date().toISOString();
+      s1.credential.lastResetBy = who.admin.id;
+      s1.credential.tempIssuedAt = new Date().toISOString();
+      const revoked = revokeAllSessions(db, 'seller', s1.id);
+      saveDb();
+      audit(who, 'credential.reset_issued', s1.userId, 'ok', `direct reset from provider profile; ${revoked} session(s) revoked; reason: ${String(b.reason).slice(0, 120)}`);
+      return json(res, 200, {
+        ok: true, tempPin, expiresInHours: 72, revokedSessions: revoked,
+        message: 'Deliver this one-time PIN once. It expires in 72 hours and must be replaced at first login.',
+      });
     }
 
     if (route === '/api/admin/reset' && req.method === 'POST') {
@@ -1053,8 +1161,12 @@ const server = http.createServer(async (req, res) => {
       if (!req1.phoneMatches && !b.enhancedVerified) {
         return json(res, 409, { error: 'Contact details do not match the registration — complete enhanced verification before issuing a new credential', enhancedVerificationRequired: true });
       }
-      const tempPin = String(crypto.randomInt(100000, 1000000));
+      const tempPin = String(crypto.randomInt(1000, 10000));
       s.tempPinHash = hashPin(tempPin);
+      s.credential = s.credential || {};
+      s.credential.lastResetAt = new Date().toISOString();
+      s.credential.lastResetBy = who.admin.id;
+      s.credential.tempIssuedAt = new Date().toISOString();
       s.tempPinExpiresAt = new Date(Date.now() + 72 * 3600000).toISOString();
       s.mustChangePin = true;
       const revoked = revokeAllSessions(db, 'seller', s.id);
@@ -1084,7 +1196,7 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req);
         if (!b.userId || !b.name || !ROLES[b.role]) return json(res, 400, { error: 'User ID, name and a valid role are required' });
         if (db.admins.find((a) => a.userId === b.userId)) return json(res, 409, { error: 'User ID already exists' });
-        const tempPin = String(crypto.randomInt(100000, 1000000));
+        const tempPin = String(crypto.randomInt(1000, 10000));
         db.admins.push({
           id: 'A' + (db.admins.length + 1), userId: String(b.userId).toUpperCase(), name: String(b.name),
           role: String(b.role), status: 'active', mustChangePin: true,

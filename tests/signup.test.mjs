@@ -115,7 +115,7 @@ test('admin: creates a seller with a one-time credential and approves signups', 
     },
   })).json();
   assert.ok(created.userId && created.tempPin, 'one-time credentials issued');
-  assert.equal(created.tempPin.length, 6);
+  assert.equal(created.tempPin.length, 4);
 
   await login('nv', created.userId, created.tempPin);
   const me = await (await req('/api/me', { role: 'nv' })).json();

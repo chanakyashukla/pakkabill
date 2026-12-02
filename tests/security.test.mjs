@@ -199,7 +199,7 @@ test('security: recovery flow — mismatched contact requires enhanced verificat
   });
   assert.equal(ok.status, 200);
   const r = await ok.json();
-  assert.equal(r.tempPin.length, 6);
+  assert.equal(r.tempPin.length, 4);
   assert.equal(r.expiresInHours, 72, 'temporary credentials expire');
 });
 

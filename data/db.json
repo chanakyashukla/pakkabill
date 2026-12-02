@@ -6,7 +6,10 @@
       "name": "Platform Admin",
       "pinHash": "scrypt$16384$H8pe/xt9hMP4Ii0pG8wzrg==$UF+nWj5Yq9SxR0znb1sUSrG4dMHKTHfVQYDbIOkfyYs=",
       "role": "super_admin",
-      "status": "active"
+      "status": "active",
+      "credential": {
+        "lastLoginAt": "2026-12-02T11:26:36.636Z"
+      }
     }
   ],
   "sellers": [
@@ -875,6 +878,14 @@
       "createdAt": "2026-12-02T11:09:38.614Z",
       "expiresAt": "2026-12-02T23:09:38.614Z",
       "revoked": false
+    },
+    "aec02ca679eb44986082d09748f833fbc391c7094a350445": {
+      "role": "admin",
+      "userId": "A1",
+      "pinChangeRequired": false,
+      "createdAt": "2026-12-02T11:26:36.637Z",
+      "expiresAt": "2026-12-02T23:26:36.637Z",
+      "revoked": false
     }
   },
   "seq": 7,
@@ -1134,6 +1145,19 @@
     {
       "id": "AU16-mx60xbcm",
       "ts": "2026-12-02T11:09:38.614Z",
+      "actor": {
+        "type": "admin",
+        "id": "A1",
+        "name": "Platform Admin"
+      },
+      "action": "login.ok",
+      "target": "ADMIN001",
+      "result": "ok",
+      "detail": ""
+    },
+    {
+      "id": "AU17-mx61j4v1",
+      "ts": "2026-12-02T11:26:36.637Z",
       "actor": {
         "type": "admin",
         "id": "A1",

@@ -143,7 +143,7 @@ test('marketing: welcome page sells to all small businesses and services', () =>
     'Verify a bill', // public document verification entry point
     'Create your free account', // clear CTA
     'sample-laptop-repair-bill.pdf', // real sample document
-    '2%', '3%', // transparent pricing
+    '5%', '3%', // transparent pricing
   ]) {
     assert.ok(indexHtml.includes(wanted), 'must include: ' + wanted);
   }
@@ -206,8 +206,8 @@ test('functional: advance receipt = partial payment, fee on amount received', as
   });
   assert.equal(res.status, 200);
   const { fee, feePct, id } = await res.json();
-  assert.equal(feePct, 0.02);
-  assert.equal(fee, 100, '2% of ₹5,000 received — not of ₹20,000 total');
+  assert.equal(feePct, 0.05);
+  assert.equal(fee, 250, '5% of ₹5,000 received — not of ₹20,000 total');
   const doc = await (await req(`/api/document?id=${id}`, { role: 's' })).json();
   assert.equal(doc.advanceReceived, 5000);
   assert.equal(doc.total, 20000);
@@ -543,4 +543,82 @@ test('services: UI supports save, edit and delete', () => {
   assert.ok(app.includes('data-edit') && app.includes('function editProduct'), 'edit action wired');
   assert.ok(app.includes('data-del') && app.includes('DELETE'), 'delete action wired');
   assert.ok(app.includes("'PUT'"), 'edits persist through the API');
+});
+
+// ---------------------------------------------------------- admin provider management
+test('admin: provider profile shows full record — credentials, bills, stats', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'ADMIN001', pin: '9876' }, role: 'ap' });
+  const ov = await (await req('/api/admin/overview', { role: 'ap' })).json();
+  const prov = ov.sellers.find((x) => x.userId === 'PB001');
+  const prof = await (await req('/api/admin/provider?id=' + prov.id, { role: 'ap' })).json();
+  assert.equal(prof.provider.brandName, 'Sharma Electricals');
+  assert.ok(prof.credential.userId === 'PB001', 'credential block present');
+  assert.ok('lastLoginAt' in prof.credential && 'lastResetAt' in prof.credential, 'credential history');
+  assert.ok(prof.stats.bills >= 1, 'bill statistics');
+  assert.ok(prof.bills.length >= 1 && prof.bills[0].docNo, 'issued bills listed with numbers');
+  const raw = JSON.stringify(prof);
+  for (const secret of ['pinHash', 'tempPinHash', 'mustChangePin",', 'scrypt$']) {
+    assert.ok(!raw.includes(secret), `no ${secret} in the provider profile`);
+  }
+
+  // seller-side access denied
+  await req('/api/login', { method: 'POST', body: { userId: 'PB002', pin: '2222' }, role: 'ap2' });
+  assert.equal((await req('/api/admin/provider?id=' + prov.id, { role: 'ap2' })).status, 403);
+});
+
+test('admin: direct PIN reset from profile — 4-digit one-time PIN, sessions revoked', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'ADMIN001', pin: '9876' }, role: 'rp' });
+  const ov = await (await req('/api/admin/overview', { role: 'rp' })).json();
+  const prov = ov.sellers.find((x) => x.userId === 'PB002');
+  const r = await (await req('/api/admin/reset-pin', {
+    method: 'POST', role: 'rp', body: { sellerId: prov.id, reason: 'provider could not recall PIN' },
+  })).json();
+  assert.equal(r.tempPin.length, 4, 'temporary PIN is 4 digits');
+  assert.ok(r.revokedSessions >= 0 && r.expiresInHours === 72);
+
+  // reason is mandatory
+  assert.equal((await req('/api/admin/reset-pin', { method: 'POST', role: 'rp', body: { sellerId: prov.id } })).status, 400);
+
+  // the new PIN works once and forces replacement at first login
+  const login = await req('/api/login', { method: 'POST', body: { userId: 'PB002', pin: r.tempPin }, role: 'rp2' });
+  assert.equal(login.status, 200);
+  assert.equal((await (await login.json()).pinChangeRequired), true);
+});
+
+test('admin: edit provider profile — business fields free, identity changes trigger re-verification', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'ADMIN001', pin: '9876' }, role: 'ep' });
+  const ov = await (await req('/api/admin/overview', { role: 'ep' })).json();
+  const prov = ov.sellers.find((x) => x.userId === 'PB001');
+
+  // business field: free edit
+  const biz = await (await req('/api/admin/provider-profile', {
+    method: 'POST', role: 'ep',
+    body: { sellerId: prov.id, brandName: 'Sharma Electricals & Care', address: 'Lajpat Nagar, New Delhi' },
+  })).json();
+  assert.deepEqual(biz.changed.sort(), ['address', 'brandName']);
+  assert.equal(biz.reverificationRequired, false);
+
+  // identity field: re-verification flag + audit
+  const idEdit = await (await req('/api/admin/provider-profile', {
+    method: 'POST', role: 'ep', body: { sellerId: prov.id, phone: '+91 98110 99999' },
+  })).json();
+  assert.equal(idEdit.reverificationRequired, true);
+  const prof = await (await req('/api/admin/provider?id=' + prov.id, { role: 'ep' })).json();
+  assert.equal(prof.kyc.reverificationRequired, true);
+  assert.ok(prof.audit.some((a) => a.action === 'provider.profile_edited' && a.detail.includes('RE-VERIFICATION REQUIRED')));
+
+  // no-op edits change nothing
+  const noop = await (await req('/api/admin/provider-profile', {
+    method: 'POST', role: 'ep', body: { sellerId: prov.id, brandName: 'Sharma Electricals & Care' },
+  })).json();
+  assert.deepEqual(noop.changed, []);
+});
+
+test('admin: provider management UI present with actions', () => {
+  const admin = fs.readFileSync(path.join(ROOT, 'public', 'admin.html'), 'utf8');
+  assert.ok(admin.includes('openProvider') && admin.includes('editProvider') && admin.includes('resetPinProvider'),
+    'profile / edit / reset actions exist');
+  assert.ok(admin.includes('id="provider-modal"'), 'profile view modal');
+  assert.ok(!admin.includes('Sales (platform)'), 'no sales wording in the registry');
+  assert.ok(admin.includes('provider-profile') && admin.includes('reset-pin'), 'wired to the new APIs');
 });

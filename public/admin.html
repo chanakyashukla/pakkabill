@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin Console — PakkaBill</title>
 <link rel="icon" href="/assets/logo.png">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=0.7.5">
 </head>
 <body>
 <div class="topbar">
@@ -78,7 +78,7 @@
   <div class="card" style="margin-top:16px">
     <h2>📒 Service provider registry</h2>
     <table>
-      <thead><tr><th>Brand name</th><th>Enterprise</th><th>Joined</th><th>Documents</th><th>Sales (platform)</th><th>Fee earned</th><th>Status</th></tr></thead>
+      <thead><tr><th>Brand name</th><th>Enterprise</th><th>Joined</th><th>Documents</th><th>Collections (platform)</th><th>Fee earned</th><th>Status</th><th class="actions-cell">Actions</th></tr></thead>
       <tbody id="registry-body"></tbody>
     </table>
   </div>
@@ -109,15 +109,22 @@
   <div class="card" style="margin-top:16px">
     <h2>💰 Fee model</h2>
     <div class="muted">
-      Per-bill platform fee, borne by the service provider: <b>2%</b> on bills of ₹1,000 and above,
+      Per-bill platform fee, borne by the service provider: <b>3%</b> up to ₹1,000 and <b>5%</b> above,
       <b>3%</b> below ₹1,000. No subscription, no setup fee, no tax lines on customer documents
       (GSTIN is optional; PAN is mandatory).
     </div>
   </div>
 </div>
 
-<script src="/js/api.js"></script>
-<script src="/js/catalog-data.js"></script>
+<div id="provider-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:90;align-items:center;justify-content:center;padding:18px">
+  <div style="background:#fff;border-radius:14px;max-width:720px;width:100%;max-height:85vh;overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)" role="dialog" aria-label="Provider profile">
+    <h3 id="pm-title">Provider profile</h3>
+    <div id="pm-body"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="document.getElementById('provider-modal').style.display='none'">Close</button></div>
+  </div>
+</div>
+<script src="/js/api.js?v=0.7.5"></script>
+<script src="/js/catalog-data.js?v=0.7.5"></script>
 <script>
 const nsPicker = window.PB_TYPES_FILL(
   document.getElementById('ns-cat'), document.getElementById('ns-sub'), document.getElementById('ns-leaf'));
@@ -179,6 +186,135 @@ async function resetAction(rid, approve) {
     out.style.display = 'inline-block';
   }
 }
+// ------------------------------------------------ provider management
+async function openProvider(id) {
+  const box = document.getElementById('provider-modal');
+  const body = document.getElementById('pm-body');
+  document.getElementById('pm-title').textContent = 'Loading profile…';
+  body.innerHTML = '<div class="muted">Loading…</div>';
+  box.style.display = 'flex';
+  try {
+    const d = await api('/api/admin/provider?id=' + encodeURIComponent(id));
+    const s = d.provider, c = d.credential, k = d.kyc;
+    document.getElementById('pm-title').textContent = s.brandName + ' — provider profile';
+    body.innerHTML = `
+      ${k.reverificationRequired ? '<div class="badge no" style="margin-bottom:10px">RE-VERIFICATION REQUIRED — identity details were updated</div>' : ''}
+      <h4 style="margin:6px 0">Business information</h4>
+      <table class="s-table"><tbody>
+        <tr><td class="muted">User ID</td><td><b>${esc(c.userId)}</b></td></tr>
+        <tr><td class="muted">Brand name</td><td><b>${esc(s.brandName)}</b></td></tr>
+        <tr><td class="muted">Enterprise</td><td>${esc(s.enterpriseName || '—')}</td></tr>
+        <tr><td class="muted">Category / type</td><td>${esc(s.category || '—')} · ${esc(s.sellerType || '—')}</td></tr>
+        <tr><td class="muted">Address</td><td>${esc(s.location?.label || '—')} · PIN ${esc(s.location?.pin || '—')}</td></tr>
+        <tr><td class="muted">Email</td><td>${esc(s.email || '—')}</td></tr>
+      </tbody></table>
+      <h4 style="margin:12px 0">Owner &amp; verification</h4>
+      <table class="s-table"><tbody>
+        <tr><td class="muted">Owner</td><td>${esc(s.ownerName || '—')}</td></tr>
+        <tr><td class="muted">PAN (masked)</td><td>${esc(String(s.pan || '').slice(0, 3) + '•••••' + String(s.pan || '').slice(-2))}</td></tr>
+        <tr><td class="muted">Phone</td><td>${esc(s.phone || '—')}</td></tr>
+        <tr><td class="muted">Documents</td><td>${k.panDoc ? 'PAN ✓' : 'PAN ✗'} · ${k.aadhaarDoc ? 'Aadhaar ✓' : 'Aadhaar ✗'}
+          ${k.requestedDocs ? `<div class="muted">Requested: ${esc(k.requestedDocs.note)} (${esc(k.requestedDocs.status)})</div>` : ''}</td></tr>
+        <tr><td class="muted">Account status</td><td>${statusBadge(s.status)}</td></tr>
+      </tbody></table>
+      <h4 style="margin:12px 0">Credentials &amp; access</h4>
+      <table class="s-table"><tbody>
+        <tr><td class="muted">Temporary PIN</td><td>${c.mustChangePin ? 'issued — must be changed at first login' : 'already replaced by the provider'}</td></tr>
+        <tr><td class="muted">Temp issued / consumed</td><td>${esc(c.tempIssuedAt ? String(c.tempIssuedAt).slice(0, 16).replace('T', ' ') : '—')} / ${esc(c.tempPinConsumedAt ? String(c.tempPinConsumedAt).slice(0, 16).replace('T', ' ') : '—')}</td></tr>
+        <tr><td class="muted">Last PIN reset</td><td>${esc(c.lastResetAt ? String(c.lastResetAt).slice(0, 16).replace('T', ' ') : 'never')}</td></tr>
+        <tr><td class="muted">Last login</td><td>${esc(c.lastLoginAt ? String(c.lastLoginAt).slice(0, 16).replace('T', ' ') : '—')}</td></tr>
+        <tr><td class="muted">Lockout</td><td>${c.lockStatus && c.lockStatus.locked ? 'LOCKED — ' + c.lockStatus.minutesLeft + ' min left' : 'none'}</td></tr>
+      </tbody></table>
+      <h4 style="margin:12px 0">Business record</h4>
+      <table class="s-table"><tbody>
+        <tr><td class="muted">Bills / estimates</td><td>${d.stats.bills} / ${d.stats.estimates}</td></tr>
+        <tr><td class="muted">Total collections</td><td><b>${money(d.stats.collections)}</b></td></tr>
+        <tr><td class="muted">Platform fees</td><td>${money(d.stats.fees)}</td></tr>
+      </tbody></table>
+      <h4 style="margin:12px 0">Issued bills</h4>
+      <table class="s-table"><thead><tr><th>Document</th><th>Date</th><th>Customer</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+      <tbody>${(d.bills || []).map((x) => `
+        <tr><td>${esc(x.docNo)}</td><td>${esc(x.date)}</td><td>${esc(x.customer)}</td>
+        <td class="num">${money(x.amount)}</td><td>${statusBadge(x.status)}</td>
+        <td><a class="btn-ghost btn-sm" href="/api/document/pdf?id=${x.id}&download=1">Download</a></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No bills yet.</td></tr>'}
+      </tbody></table>
+      <h4 style="margin:12px 0">Administrative history</h4>
+      <table class="s-table"><tbody>${(d.audit || []).map((a) => `
+        <tr><td>${esc(String(a.ts).slice(0, 16).replace('T', ' '))}</td><td><b>${esc(a.action)}</b></td><td class="muted">${esc(a.detail || '')}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No entries.</td></tr>'}
+      </tbody></table>
+      <div class="form-actions">
+        <button class="btn" onclick="editProvider('${s.id}')">Edit profile</button>
+        <button class="btn-danger" onclick="resetPinProvider('${s.id}')">Reset PIN</button>
+      </div>`;
+  } catch (ex) {
+    body.innerHTML = '<div class="badge no">⚠ ' + esc(ex.message) + '</div>';
+  }
+}
+
+async function editProvider(id) {
+  const box = document.getElementById('provider-modal');
+  const body = document.getElementById('pm-body');
+  document.getElementById('pm-title').textContent = 'Edit provider';
+  box.style.display = 'flex';
+  try {
+    const d = await api('/api/admin/provider?id=' + encodeURIComponent(id));
+    const s = d.provider;
+    body.innerHTML = `
+      <div class="form-grid" style="display:grid;gap:10px;grid-template-columns:1fr 1fr">
+        <div><label>Brand / business name</label><input id="ep-brand" value="${esc(s.brandName)}"></div>
+        <div><label>Enterprise name</label><input id="ep-enterprise" value="${esc(s.enterpriseName || '')}"></div>
+        <div><label>Owner name *</label><input id="ep-owner" value="${esc(s.ownerName || '')}"></div>
+        <div><label>Phone *</label><input id="ep-phone" value="${esc(s.phone || '')}"></div>
+        <div><label>PAN *</label><input id="ep-pan" value="${esc(s.pan || '')}" style="text-transform:uppercase"></div>
+        <div><label>Email</label><input id="ep-email" value="${esc(s.email || '')}"></div>
+        <div><label>Business address</label><input id="ep-address" value="${esc(s.location?.label || '')}"></div>
+        <div><label>PIN code</label><input id="ep-pincode" value="${esc(s.location?.pin || '')}"></div>
+      </div>
+      <div class="alert no" style="margin-top:12px">⚠ Changing <b>owner name, phone or PAN</b> marks the account for
+        <b>re-verification</b> — verified identity records are never silently altered.</div>
+      <div class="form-actions">
+        <button class="btn" onclick="saveProviderProfile('${s.id}')">Save changes</button>
+        <button class="btn btn-ghost" onclick="openProvider('${s.id}')">Cancel</button>
+      </div>`;
+  } catch (ex) { body.innerHTML = '<div class="badge no">⚠ ' + esc(ex.message) + '</div>'; }
+}
+
+async function saveProviderProfile(id) {
+  const v = (x) => document.getElementById(x).value;
+  try {
+    const r = await api('/api/admin/provider-profile', 'POST', {
+      sellerId: id, brandName: v('ep-brand'), enterpriseName: v('ep-enterprise'),
+      ownerName: v('ep-owner'), phone: v('ep-phone'), pan: v('ep-pan'), email: v('ep-email'),
+      address: v('ep-address'), pinCode: v('ep-pincode'),
+    });
+    alert(r.reverificationRequired
+      ? 'Saved. ⚠ Identity fields changed — the account is now marked for RE-VERIFICATION (recorded in the audit trail).'
+      : 'Saved ✓');
+    await load(); openProvider(id);
+  } catch (ex) { alert('⚠ ' + ex.message); }
+}
+
+async function resetPinProvider(id) {
+  const reason = prompt('Reason for PIN reset (recorded in the audit trail):') || '';
+  if (!reason.trim()) return;
+  try {
+    const r = await api('/api/admin/reset-pin', 'POST', { sellerId: id, reason });
+    const box = document.getElementById('provider-modal');
+    document.getElementById('pm-title').textContent = 'One-time PIN issued';
+    document.getElementById('pm-body').innerHTML = `
+      <div class="alert ok">✅ New one-time PIN for the provider: <b style="font-size:22px;letter-spacing:3px">${esc(r.tempPin)}</b>
+        — deliver once (expires in 72h, replaced at first login; ${r.revokedSessions} session(s) revoked).</div>
+      <div class="muted">This PIN is shown only now. The provider will be asked to set a new PIN at first login.</div>`;
+    box.style.display = 'flex';
+    await load();
+  } catch (ex) { alert('⚠ ' + ex.message); }
+}
+
+async function logout() {
+  try { await api('/api/logout', 'POST', {}); } catch { /* session may already be gone */ }
+  location.href = '/login.html';
+}
+
 async function createSeller() {
   const $ = (id) => document.getElementById(id).value;
   const out = document.getElementById('ns-result');
@@ -203,6 +339,17 @@ async function createSeller() {
   }
 }
 async function load() {
+  try {
+    await loadInner();
+  } catch (ex) {
+    // never die silently — show why the dashboard is empty
+    const card = document.querySelector('.card.stat');
+    if (card) card.title = 'Dashboard data failed to load: ' + ex.message;
+    if (window.PBUI) PBUI.toast('⚠ ' + ex.message, 'no');
+    else alert('⚠ ' + ex.message);
+  }
+}
+async function loadInner() {
   const me = await requireRole('admin');
   if (!me) return;
   document.getElementById('who-name').textContent = me.name + ' (Admin)';
@@ -241,13 +388,18 @@ async function load() {
 
   document.getElementById('registry-body').innerHTML = o.sellers.map((s) => `
     <tr>
-      <td><b>${esc(s.brandName)}</b></td>
+      <td><b>${esc(s.brandName)}</b><div class="muted">${esc(s.userId)}</div></td>
       <td>${esc(s.enterpriseName)}</td>
       <td>${esc(s.joinedAt)}</td>
       <td>${s.docCount}</td>
       <td>${money(s.sales)}</td>
       <td>${money(s.fees)}</td>
       <td>${statusBadge(s.status)}</td>
+      <td class="actions-cell">
+        <button class="btn btn-sm" onclick="openProvider('${s.id}')">Profile</button>
+        <button class="btn-ghost btn-sm" onclick="editProvider('${s.id}')">Edit</button>
+        <button class="btn-danger btn-sm" onclick="resetPinProvider('${s.id}')">Reset PIN</button>
+      </td>
     </tr>`).join('');
 
   // recovery desk

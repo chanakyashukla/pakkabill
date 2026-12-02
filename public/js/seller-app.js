@@ -244,7 +244,7 @@
     $('disc-amount').classList.toggle('invalid', !!problem);
     $('disc-pct').classList.toggle('invalid', !!problem);
     const received = isPartial ? Number($('advance').value || 0) : total;
-    const pct = received >= 1000 ? 0.02 : 0.03;
+    const pct = received > 1000 ? 0.05 : 0.03;
     const fee = round2(received * pct);
     const discountLine = state.discount.amount > 0
       ? `Discount applied: <b>${money(state.discount.amount)}</b> (${state.discount.pct}% of subtotal).<br>` : '';

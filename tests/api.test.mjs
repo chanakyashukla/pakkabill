@@ -90,8 +90,8 @@ test('generation: real PDF downloads with correct headers; dedupe prevents dupli
   });
   assert.equal(gen.status, 200);
   const { id, fee, feePct } = await gen.json();
-  assert.equal(feePct, 0.02);
-  assert.equal(fee, 30, 'fee on actual amount received: 1500 -> 30');
+  assert.equal(feePct, 0.05);
+  assert.equal(fee, 75, 'fee on actual amount received: 5% of 1500');
 
   const pdf1 = await req(`/api/document/pdf?id=${id}&download=1`, { role: 'seller' });
   assert.equal(pdf1.status, 200);

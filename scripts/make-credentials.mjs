@@ -62,7 +62,7 @@ row('Verified service provider', 'PB001  ·  PIN 1111', true);
 row('Pending provider', 'PB002  ·  PIN 2222', true);
 
 heading('BILLING RULES IN EFFECT');
-row('Platform fee', '2% on bills of ₹1,000 and above · 3% below (borne by the service provider)');
+row('Platform fee', '3% up to ₹1,000 · 5% above ₹1,000 (borne by the service provider)');
 row('Paid-only rule', 'Documents generate only after payment is received');
 row('Documents', 'Service Bill · Payment Receipt · Advance Receipt · Quotation · Tax Invoice (GST)');
 
