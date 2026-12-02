@@ -16,7 +16,7 @@ const uiJs = fs.readFileSync(path.join(ROOT, 'public', 'js', 'ui.js'), 'utf8');
 // ---------------------------------------------------------- navigation (phase 3)
 test('navigation: all 13 seller modules present with readable labels', () => {
   const labels = ['Dashboard', 'Create Bill', 'Transactions', 'Documents', 'Quotations',
-    'Customers', 'Products &amp; Services', 'Business Expenses', 'Business Analytics',
+    'Customers', 'My Services', 'Business Expenses', 'Business Analytics',
     'Business Profile', 'Locations', 'Account &amp; Security', 'Support'];
   for (const lbl of labels) assert.ok(html.includes('>' + lbl + '<'), 'nav label ' + lbl.replace('&amp;', '&'));
   const navItems = html.match(/class="nav-item[^"]*" href="#/g) || [];
@@ -135,10 +135,11 @@ test('marketing: welcome page carries no production/internal notes', () => {
 test('marketing: welcome page sells to all small businesses and services', () => {
   for (const wanted of [
     'Har payment ka', // tagline leads
-    'Your Business Name', // universal mini-bill — the seller's brand is the hero
-    '18 categories', '422', // real, researched breadth
-    'Kirana', 'Barber', 'Tyre', 'Tailoring', 'Agriculture', // founder's trades represented
+    'Your Business Name', // universal mini-bill — the provider's brand is the hero
+    'service options with editable rates', // service-only positioning
+    'Barber', 'Repair', 'Coaching', 'Photography', 'Consulting', 'Tailoring', // service trades
     'WhatsApp', // share feature (real functionality)
+    'Verify a bill', // public document verification entry point
     'Create your free account', // clear CTA
     'sample-laptop-repair-bill.pdf', // real sample document
     '2%', '3%', // transparent pricing
@@ -251,4 +252,49 @@ test('functional: full-payment rule still enforced for sales bills', async () =>
   assert.equal(res.status, 200); // sales_bill ignores advanceReceived = full payment
   const doc = await (await req('/api/document?id=' + (await res.json()).id, { role: 's' })).json();
   assert.equal(doc.advanceReceived, undefined, 'sales bill records full payment');
+});
+
+// ---------------------------------------------------------- document verification
+test('verification: public verify API answers by code and by document number', async () => {
+  await req('/api/login', { method: 'POST', body: { userId: 'SELL001', pin: '1111' }, role: 'v' });
+  const gen = await (await req('/api/payments', {
+    method: 'POST', role: 'v',
+    body: {
+      docType: 'sales_bill', customer: { name: 'Verify Customer', phone: '+91 90000 00088' },
+      items: [{ desc: 'Home service visit', qty: 1, rate: 1500 }],
+    },
+  })).json();
+  const doc = await (await req(`/api/document?id=${gen.id}`, { role: 'v' })).json();
+
+  // by verification ID (what the QR encodes)
+  const byId = await (await req('/api/verify/' + doc.verifyId)).json();
+  assert.equal(byId.genuine, true);
+  assert.equal(byId.docNo, gen.docNo);
+  assert.equal(byId.provider, 'Sharma Electricals');
+  assert.equal(byId.amount, 1500);
+  assert.equal(byId.paymentStatus, 'PAID');
+  assert.ok(byId.services.includes('Home service visit'), 'safe service summary shown');
+
+  // by document number (human-typed code)
+  const byNo = await (await req('/api/verify/' + gen.docNo)).json();
+  assert.equal(byNo.docNo, gen.docNo);
+
+  // unknown code -> honest 404
+  const missing = await req('/api/verify/PB-2099-9999');
+  assert.equal(missing.status, 404);
+
+  // privacy: never customer data, PAN, phones or storage paths
+  const raw = JSON.stringify(byId);
+  for (const secret of ['Verify Customer', '90000 00088', 'ABCDE1234F', 'docFile', 'uploads']) {
+    assert.ok(!raw.includes(secret), `verify API must not expose ${secret}`);
+  }
+});
+
+test('verification: website has the Verify a Bill entry points', () => {
+  const verify = fs.readFileSync(path.join(ROOT, 'public', 'verify.html'), 'utf8');
+  assert.ok(verify.includes('Verify a PakkaBill document'));
+  assert.ok(verify.includes('vf-code') && verify.includes('Verify'), 'code entry + verify button');
+  assert.ok(verify.includes('QR'), 'explains QR scanning');
+  assert.ok(verify.includes('/api/verify/'), 'wired to the public verify API');
+  assert.ok(indexHtml.includes('/verify.html'), 'landing links to the verify page');
 });

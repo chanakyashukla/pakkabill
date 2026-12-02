@@ -89,7 +89,7 @@ const CASES = {
     items: [
       { desc: 'Full house rewiring (project)', qty: 1, rate: 45000, discountPct: 10 },
       { desc: 'Modular switches upgrade', qty: 18, rate: 450 },
-      { desc: 'Labour — installation & testing', qty: 1, rate: -450 },
+      { desc: 'Professional service — installation & testing', qty: 1, rate: -450 },
       { desc: 'Annual maintenance contract covering wiring inspection and emergency support visits through the year', qty: 2, rate: 12500 },
     ],
     total: 67650, paymentMode: 'Bank Transfer', paymentRef: 'NEFT/HDFC/9921',

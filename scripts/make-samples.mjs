@@ -35,19 +35,19 @@ const BASE = { sellerId: 'S1', verifyId: 'a1b2c3d4e5f60718293a4b5c6d7e8f90', doc
 const loc = { pin: '110024', label: 'Lajpat Nagar, New Delhi' };
 
 const SAMPLES = [
-  ['01-sales-bill-single-item', 'sales_bill', seller, {
+  ['01-service-bill-single-item', 'sales_bill', seller, {
     ...BASE, docNo: 'PB-2026-1001', customer: { name: 'Anita Desai', phone: '+91 98765 43210' },
     items: [{ desc: 'Three pin plug replacement', qty: 1, rate: 200 }],
     total: 200, paymentMode: 'Cash', paidAt: '2026-11-05T10:30:00', createdAt: '2026-11-05T10:31:00', location: loc,
   }],
-  ['02-sales-bill-multi-item', 'sales_bill', seller, {
+  ['02-service-bill-multi-item', 'sales_bill', seller, {
     ...BASE, docNo: 'PB-2026-1002', customer: { name: 'Mohit Jain', phone: '+91 99887 76655', email: 'mohit@example.com' },
     items: [
       { desc: 'Fan repair + parts', qty: 2, rate: 650 },
-      { desc: 'Wiring check', qty: 1, rate: 300, discountPct: 10 },
+      { desc: 'Wiring check', qty: 1, rate: 300 },
       { desc: 'MCB replacement', qty: 3, rate: 250 },
     ],
-    adjustment: { label: 'Round-off', amount: -0.5 }, total: 2214.5,
+    discount: { amount: 205, pct: 8.17 }, adjustment: { label: 'Round-off', amount: -0.5 }, total: 2214.5,
     paymentMode: 'UPI', paymentRef: 'UPI/4172938471', paymentBasis: 'gateway_verified',
     paidAt: '2026-11-05T12:00:00', createdAt: '2026-11-05T12:02:00', location: loc,
   }],
@@ -70,10 +70,10 @@ const SAMPLES = [
     total: 12000, validityDays: 10, note: 'Includes two scheduled visits.',
     createdAt: '2026-11-05T17:00:00', location: loc,
   }],
-  ['06-long-multi-page-bill', 'sales_bill', sellerLong, {
+  ['06-long-multi-page-service-bill', 'sales_bill', sellerLong, {
     ...BASE, docNo: 'PB-2026-1006', customer: { name: 'A Very Long Customer Name For Testing Purposes Private Limited', phone: '+91 90000 11111', email: 'facilities@averylongcustomernamefortesting.example.com', address: 'Tower 4, International Tech Park, Whitefield Main Road, Bengaluru' },
     items: Array.from({ length: 42 }, (_, i) => ({
-      desc: `Service line item ${i + 1}: comprehensive electrical maintenance including inspection, repair, replacement of worn components and post-service testing of fixtures and fittings`,
+      desc: `Service line item ${i + 1}: comprehensive maintenance service including inspection, repair, replacement of worn components and post-service testing`,
       qty: (i % 4) + 1, rate: 250 + i * 10, discountPct: i % 7 === 0 ? 5 : 0,
     })),
     total: 0, paymentMode: 'Card', paymentRef: 'CARD/AXIS/77821', paymentBasis: 'gateway_verified',
@@ -94,10 +94,10 @@ const SAMPLES = [
     ...BASE, docNo: 'PB-2026-1042', customer: { name: 'Aman Gupta', phone: '+91 98109 77777' },
     items: [
       { desc: 'Screen replacement — 15.6" HD', qty: 1, rate: 4500 },
-      { desc: 'Labour — installation & testing', qty: 1, rate: 500 },
-      { desc: 'Old-battery disposal', qty: 1, rate: 200 },
-      { desc: 'Discount — regular customer', qty: 1, rate: -450 },
+      { desc: 'Professional service — installation & testing', qty: 1, rate: 500 },
+      { desc: 'Old-battery disposal service', qty: 1, rate: 200 },
     ],
+    discount: { amount: 450, pct: 10 },
     total: 4750, paymentMode: 'UPI', paymentRef: 'UPI/GPAY/77219',
     paidAt: '2026-11-12T11:30:00', createdAt: '2026-11-12T11:32:00', location: loc,
   }],

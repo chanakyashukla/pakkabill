@@ -15,12 +15,12 @@ window.PBTour = (() => {
     },
     {
       sel: 'a[href="#create-bill"]', title: 'Create Bill — the main action',
-      text: 'When a customer pays you, come here. Pick the document type, add your parts and ' +
-        'labour, and generate a professional paid bill with your brand on top.',
+      text: 'When a customer pays you, come here. Pick the document type, add your services ' +
+        'and charges, and generate a professional paid bill with your brand on top.',
     },
     {
       sel: 'a[href="#products"]', title: 'Products & Services',
-      text: 'Save the work you do regularly — like “Screen replacement” or “Haircut” — and just ' +
+      text: 'Save the services you provide regularly — like “Haircut” or “Home visit” — and just ' +
         'pick them from a dropdown while billing. No more typing the same thing again and again.',
     },
     {

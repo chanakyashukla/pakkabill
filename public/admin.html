@@ -21,16 +21,16 @@
 
 <div class="wrap">
   <div class="grid" style="grid-template-columns:repeat(4,1fr)">
-    <div class="card stat"><div class="lbl">Sellers on platform</div><div class="num" id="t-sellers">—</div></div>
+    <div class="card stat"><div class="lbl">Service providers</div><div class="num" id="t-sellers">—</div></div>
     <div class="card stat"><div class="lbl">Pending verification</div><div class="num" id="t-pending">—</div></div>
     <div class="card stat"><div class="lbl">Documents generated</div><div class="num" id="t-docs">—</div></div>
     <div class="card stat"><div class="lbl">Platform fee earned</div><div class="num" id="t-fees">—</div></div>
   </div>
 
   <div class="card" style="margin-top:16px">
-    <h2>➕ Add a seller</h2>
+    <h2>➕ Add a service provider</h2>
     <div class="muted" style="margin-bottom:6px">
-      Register a seller directly — the account is created in <b>pending</b> state and a one-time
+      Register a service provider directly — the account is created in <b>pending</b> state and a one-time
       User ID + PIN is generated for you to deliver through their registered contact.
     </div>
     <div class="row">
@@ -64,11 +64,11 @@
   <div class="card" style="margin-top:16px">
     <h2>🪪 Verification queue — PAN · Aadhaar · phone</h2>
     <table>
-      <thead><tr><th>Seller</th><th>Owner</th><th>PAN</th><th>Aadhaar (last 4)</th><th>Phone</th><th>Point of sale</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
+      <thead><tr><th>Service provider</th><th>Owner</th><th>PAN</th><th>Aadhaar (last 4)</th><th>Phone</th><th>Point of sale</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
       <tbody id="queue-body"></tbody>
     </table>
     <div class="muted" style="margin-top:8px">
-      Verification policy: identity checks use the seller's submitted PAN and Aadhaar documents,
+      Verification policy: identity checks use the provider's submitted PAN and Aadhaar documents,
       reviewed by authorised team members only. Full Aadhaar numbers are never stored — only the
       last 4 digits. Production verification must use licensed KYC providers (UIDAI KUA /
       DigiLocker / NSDL e-KYC) with DPDP-compliant consent.
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="margin-top:16px">
-    <h2>📒 Seller registry</h2>
+    <h2>📒 Service provider registry</h2>
     <table>
       <thead><tr><th>Brand name</th><th>Enterprise</th><th>Joined</th><th>Documents</th><th>Sales (platform)</th><th>Fee earned</th><th>Status</th></tr></thead>
       <tbody id="registry-body"></tbody>
@@ -86,12 +86,12 @@
   <div class="card" style="margin-top:16px">
     <h2>🔑 Recovery desk — forgotten PIN requests</h2>
     <div class="muted" style="margin-bottom:6px">
-      Review each request against the seller's verification record. Where contact details do not match,
+      Review each request against the provider's verification record. Where contact details do not match,
       complete enhanced verification before issuing a new one-time credential (expires in 72 hours,
       seller must replace it at first login; all sessions are revoked).
     </div>
     <table class="s-table">
-      <thead><tr><th>Seller</th><th>Requested</th><th>Contact check</th><th>Status</th><th>Action</th></tr></thead>
+      <thead><tr><th>Provider</th><th>Requested</th><th>Contact check</th><th>Status</th><th>Action</th></tr></thead>
       <tbody id="resets-body"></tbody>
     </table>
     <div id="reset-out" class="badge ok" style="display:none;margin-top:10px"></div>
@@ -157,7 +157,7 @@ async function resetAction(rid, approve) {
   try {
     let body = { id: rid, approve };
     if (approve) {
-      const need = confirm('Has the seller’s identity been verified against their existing verification record?\n\nOK = verified — issue a new one-time credential.');
+      const need = confirm('Has the provider’s identity been verified against their existing verification record?\n\nOK = verified — issue a new one-time credential.');
       if (!need) return;
       body.reason = 'identity verified by admin';
       const enhanced = confirm('Was ENHANCED verification required (contact details changed or unverified)?\n\nOK = enhanced verification completed. Cancel = standard check only.');
@@ -193,7 +193,7 @@ async function createSeller() {
       aadhaarLast4: $('ns-aadhaar'), proofType: 'pan',
     });
     out.className = 'badge ok';
-    out.innerHTML = `✅ Created — User ID: <b>${esc(r.userId)}</b> · one-time PIN: <b>${esc(r.tempPin)}</b> — deliver once to the seller (never shown again)`;
+    out.innerHTML = `✅ Created — User ID: <b>${esc(r.userId)}</b> · one-time PIN: <b>${esc(r.tempPin)}</b> — deliver once to the provider (never shown again)`;
     out.style.display = 'inline-block';
     await load();
   } catch (ex) {

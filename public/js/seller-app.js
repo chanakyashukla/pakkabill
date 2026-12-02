@@ -53,7 +53,7 @@
   const TITLES = {
     dashboard: 'Dashboard', 'create-bill': 'Create Bill', transactions: 'Transactions',
     documents: 'Documents', quotations: 'Quotations', customers: 'Customers',
-    products: 'Products & Services', expenses: 'Business Expenses', analytics: 'Business Analytics',
+    products: 'My Services', expenses: 'Business Expenses', analytics: 'Business Analytics',
     profile: 'Business Profile', locations: 'Locations', security: 'Account & Security', support: 'Support',
   };
   function goto(name) {
@@ -88,8 +88,8 @@
   }
 
   const docTypeLabel = (t) => ({
-    sales_bill: 'Sales Bill', payment_receipt: 'Receipt', advance_payment_receipt: 'Advance Receipt',
-    quotation: 'Quotation', tax_invoice: 'Tax Invoice', bill: 'Sales Bill', invoice: 'Sales Bill', receipt: 'Receipt',
+    sales_bill: 'Service Bill', payment_receipt: 'Receipt', advance_payment_receipt: 'Advance Receipt',
+    quotation: 'Quotation', tax_invoice: 'Tax Invoice', bill: 'Service Bill', invoice: 'Service Bill', receipt: 'Receipt',
   }[t] || t);
 
   const isQuote = (r) => String(r.id || '').startsWith('Q') || r.docType === 'quotation';
@@ -110,10 +110,10 @@
     const allDocs = [...d.payments, ...d.quotations];
     const avg = a.year.count ? a.year.sales / a.year.count : 0;
     $('stat-grid').innerHTML = [
-      ['Sales — last 7 days', moneyShort(a.week.sales), a.week.count + ' document(s)', false],
-      ['Sales — this month', moneyShort(a.month.sales), a.month.count + ' document(s)', false],
-      ['Sales — this financial year', moneyShort(a.year.sales), a.year.count + ' document(s)', false],
-      ['All-time recorded sales', moneyShort(allDocs.reduce((s, r) => s + receivedOf(r), 0)), 'all documents', true],
+      ['Earnings — last 7 days', moneyShort(a.week.sales), a.week.count + ' document(s)', false],
+      ['Earnings — this month', moneyShort(a.month.sales), a.month.count + ' document(s)', false],
+      ['Earnings — this financial year', moneyShort(a.year.sales), a.year.count + ' document(s)', false],
+      ['All-time earnings', moneyShort(allDocs.reduce((s, r) => s + receivedOf(r), 0)), 'all documents', true],
       ['Documents generated', String(allDocs.length), 'bills, receipts & estimates', false],
       ['Platform fees recorded', moneyShort(a.year.fees), 'service charge — not a tax', true],
       ['Average transaction', moneyShort(avg), 'per document this year', false],
@@ -258,8 +258,8 @@
       discountLine +
       (isQuotation
         ? '✅ <b>Quotation:</b> estimates trigger <b>no platform fee</b> and no PAID stamp.'
-        : `Platform service charge preview (seller-borne, <b>not a tax</b>): <b>${money(fee)}</b> — ${pct * 100}% of ${money(received)} received.<br>
-           <span style="font-size:var(--fs-xs)">Fee is recorded in your ledger; it never appears on the customer's document.</span>`);
+        : `Platform service charge preview (borne by you — <b>not a tax</b>): <b>${money(fee)}</b> — ${pct * 100}% of ${money(received)} received.<br>
+           <span style="font-size:var(--fs-xs)">The service fee is recorded in your ledger; it never appears on the customer's document.</span>`);
   }
 
   const DOC_HINTS = {
@@ -480,14 +480,13 @@
     const catalog = state.products || [];
     $('prod-body').innerHTML = catalog.map((p) => `
       <tr><td class="cell-main">${esc(p.name)}${p.note ? `<div class="cell-sub">${esc(p.note)}</div>` : ''}</td>
-      <td>${p.kind === 'goods' ? 'Part / goods' : 'Service / work'}</td>
       <td class="num">${money(p.rate)}</td>
       <td class="num">${p.timesUsed || 0}</td>
       <td class="actions-cell">
         <button class="btn btn-ghost btn-sm" data-use="${esc(p.name)}" data-rate="${p.rate}">Use in bill</button>
         <button class="btn btn-danger btn-sm" data-del="${p.id}">Remove</button>
       </td></tr>`).join('')
-      || `<tr><td colspan="5">${emptyState('☰', 'Nothing saved yet', 'Add your regular products and services above — then pick them from a dropdown while billing.')}</td></tr>`;
+      || `<tr><td colspan="5">${emptyState('☰', 'No services saved yet', 'Add your regular services above — then pick them from a dropdown while billing.')}</td></tr>`;
 
     // 2 — recommendations from the business-type taxonomy
     const bt = state.data.seller.businessType;
@@ -502,7 +501,6 @@
       $('prod-rec-sub').textContent = 'Common items for your business (' + (bt.label || 'your type') + ') — tap to save, edit the rate any time.';
       $('prod-recommended').innerHTML = rec.map((p) => `
         <tr><td class="cell-main">${esc(p.name)}</td>
-        <td>${p.kind === 'goods' ? 'Part / goods' : 'Service / work'}</td>
         <td class="num">${money(p.rate)}</td>
         <td class="actions-cell"><button class="btn btn-sm" data-rec="${esc(p.name)}" data-rate="${p.rate}" data-kind="${p.kind}">＋ Save</button></td></tr>`).join('')
         || `<tr><td colspan="4">${emptyState('✓', 'All recommendations saved', 'Everything for your business type is already in your saved list.')}</td></tr>`;

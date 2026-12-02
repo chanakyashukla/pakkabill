@@ -131,7 +131,7 @@ test('layout: single-item bill is one page and complete', () => {
   const s = bytes.toString('latin1');
   assert.equal((s.match(/\/Type \/Page /g) || []).length, 1);
   const text = extractTextV2(bytes);
-  for (const want of ['SALES BILL', 'PAID', 'Subtotal', 'Total', 'PAYMENT DETAILS', 'DOCUMENT VERIFICATION', 'Page 1 of 1']) {
+  for (const want of ['SERVICE BILL', 'PAID', 'Subtotal', 'Total', 'PAYMENT DETAILS', 'DOCUMENT VERIFICATION', 'Page 1 of 1']) {
     assert.ok(text.includes(want), `contains ${want}`);
   }
 });
@@ -172,7 +172,7 @@ test('layout: missing optional customer fields render cleanly', () => {
 test('layout: transaction location shown as locality + PIN; coordinates never printed', () => {
   const withLoc = render('sales_bill', baseRec({ location: { lat: '28.5665,77.2430', pin: '110024', label: 'Lajpat Nagar, New Delhi' } }));
   const text = extractTextV2(withLoc.bytes);
-  assert.ok(text.includes('Recorded sale / service location: Lajpat Nagar, New Delhi — PIN 110024'));
+  assert.ok(text.includes('Service location (where the service was provided): Lajpat Nagar, New Delhi — PIN 110024'));
   assert.ok(!text.includes('28.5665') && !text.includes('77.2430'), 'raw GPS coordinates absent');
   const noLoc = render('sales_bill', baseRec({ location: null }));
   assert.ok(!extractTextV2(noLoc.bytes).includes('Recorded sale'), 'no location line when unavailable');
@@ -187,7 +187,7 @@ test('layout: 40+ item bill paginates with repeated table headers and page numbe
   const text = extractTextV2(bytes);
   assert.ok(text.includes('Page 1 of ' + pages) && text.includes('Page ' + pages + ' of ' + pages), 'page numbering');
   assert.ok(text.includes('Line item number 40'), 'final item present');
-  const descHeaders = textRunsV2(bytes).filter((r) => r.text === 'DESCRIPTION').length;
+  const descHeaders = textRunsV2(bytes).filter((r) => r.text === 'DESCRIPTION OF SERVICE').length;
   assert.ok(descHeaders >= pages, 'table header repeats on continuation pages');
 });
 

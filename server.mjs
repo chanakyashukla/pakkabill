@@ -249,6 +249,32 @@ const server = http.createServer(async (req, res) => {
           : '',
       });
     }
+
+    // ---- public document verification (JSON) — used by /verify.html
+    // Privacy rule: only public document facts. Never PAN, customer data,
+    // phones, GPS or internal identifiers.
+    if (route.startsWith('/api/verify/')) {
+      const code = decodeURIComponent(route.slice('/api/verify/'.length)).trim();
+      const all = [...db.payments, ...db.quotations];
+      const rec = all.find((r) => r.verifyId === code)
+        || all.find((r) => String(r.docNo).toUpperCase() === code.toUpperCase());
+      if (!rec) return json(res, 404, { error: 'Document not found' });
+      const isQ = (rec.id || '').startsWith('Q');
+      const services = (rec.items || []).slice(0, 4).map((i) => String(i.desc || '').slice(0, 90));
+      return json(res, 200, {
+        genuine: rec.integrity === integrityHash(rec),
+        docNo: rec.docNo,
+        provider: (db.sellers.find((s) => s.id === rec.sellerId) || {}).brandName || '—',
+        date: String(rec.createdAt || rec.paidAt || '').slice(0, 10),
+        services,
+        amount: isQ && !(Number(rec.advanceReceived) > 0) ? rec.total : Number(rec.advanceReceived ?? rec.total),
+        estimate: isQ && !(Number(rec.advanceReceived) > 0),
+        paymentStatus: paymentStatusText2(rec),
+        docStatus: statusOf(rec),
+        supersededBy: rec.supersededBy || '',
+        version: (rec.docs || []).length || 1,
+      });
+    }
     const who = auth(req);
     if (route === '/api/login' && req.method === 'POST') {
       const { userId, pin } = await readBody(req);

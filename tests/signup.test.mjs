@@ -155,7 +155,7 @@ test('products: catalog CRUD and suggestions feed', async () => {
   assert.equal(list.products[0].kind, 'goods');
 
   const svc = await (await req('/api/products', {
-    method: 'POST', role: 'ku', body: { name: 'Labour — installation & testing', kind: 'service', rate: 500 },
+    method: 'POST', role: 'ku', body: { name: 'Professional service — installation & testing', kind: 'service', rate: 500 },
   })).json();
   assert.equal((await (await req('/api/products', { role: 'ku' })).json()).products.length, 2);
 
@@ -243,6 +243,6 @@ test('signup page and catalog UI exist', () => {
   assert.ok(sellerHtml.includes('catalog-list'), 'bill form has the saved-items dropdown');
   assert.ok(sellerHtml.includes('save-new-items'), 'option to save new items while billing');
   const adminHtml = fs.readFileSync(path.join(ROOT, 'public', 'admin.html'), 'utf8');
-  assert.ok(adminHtml.includes('Add a seller'), 'admin can add sellers');
+  assert.ok(adminHtml.includes('Add a service provider'), 'admin can add service providers');
   assert.ok(adminHtml.includes('kyc-doc'), 'admin reviews submitted documents');
 });

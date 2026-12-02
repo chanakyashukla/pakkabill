@@ -359,7 +359,7 @@ window.PB_BUSINESS_TYPES = [
           { name: 'Screen replacement', kind: 'goods', rate: 4500 },
           { name: 'Battery replacement', kind: 'goods', rate: 2500 },
           { name: 'Software service / formatting', kind: 'service', rate: 800 },
-          { name: 'Labour — diagnosis & repair', kind: 'service', rate: 500 },
+          { name: 'Professional service — diagnosis & repair', kind: 'service', rate: 500 },
           { name: 'Data recovery service', kind: 'service', rate: 2000 },
           { name: 'Accessory / charger', kind: 'goods', rate: 500 },
         ] },
@@ -800,7 +800,7 @@ window.PB_BUSINESS_TYPES = [
         { id: 'movers', name: 'Packers & movers', items: [
           { name: 'Local house shifting', kind: 'service', rate: 8000 },
           { name: 'Office shifting', kind: 'service', rate: 15000 },
-          { name: 'Packing material & labour', kind: 'service', rate: 2500 },
+          { name: 'Packing & handling service', kind: 'service', rate: 2500 },
         ] },
       ] },
     ],

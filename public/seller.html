@@ -23,7 +23,7 @@
       <a class="nav-item" href="#quotations"><span class="ic">✎</span>Quotations</a>
       <div class="side-group">Business</div>
       <a class="nav-item" href="#customers"><span class="ic">☺</span>Customers</a>
-      <a class="nav-item" href="#products"><span class="ic">☰</span>Products &amp; Services</a>
+      <a class="nav-item" href="#products"><span class="ic">☰</span>My Services</a>
       <a class="nav-item" href="#expenses"><span class="ic">₹</span>Business Expenses</a>
       <a class="nav-item" href="#analytics"><span class="ic">◔</span>Business Analytics</a>
       <div class="side-group">Account</div>
@@ -97,7 +97,7 @@
             <div class="field">
               <label for="doc-type">Document type</label>
               <select id="doc-type">
-                <option value="sales_bill">Sales Bill — instant job / counter sale (paid)</option>
+                <option value="sales_bill">Service Bill — completed service (paid)</option>
                 <option value="payment_receipt">Payment Receipt — compact confirmation (paid)</option>
                 <option value="advance_payment_receipt">Advance Payment Receipt — part of a project payment</option>
                 <option value="quotation">Quotation / Estimate — before payment (no fee)</option>
@@ -136,19 +136,19 @@
         </div>
 
         <div class="s-card">
-          <h2>3 · Items / services</h2>
+          <h2>3 · Services provided</h2>
           <div class="table-scroll"><table class="s-table" id="items-table">
-            <thead><tr><th style="width:40%">Description</th><th class="num" style="width:10%">Qty</th>
-              <th class="num" style="width:15%">Rate (₹)</th><th class="num" style="width:12%">Disc. %</th>
-              <th class="num" style="width:15%">Amount</th><th style="width:8%"></th></tr></thead>
+            <thead><tr><th style="width:48%">Description of service</th><th class="num" style="width:11%">Qty</th>
+              <th class="num" style="width:16%">Unit price (₹)</th>
+              <th class="num" style="width:17%">Amount</th><th style="width:8%"></th></tr></thead>
             <tbody id="items-body"></tbody>
           </table></div>
           <datalist id="catalog-list"></datalist>
           <div class="form-actions">
-            <button class="btn btn-ghost btn-sm" id="add-item">＋ Add line item</button>
+            <button class="btn btn-ghost btn-sm" id="add-item">＋ Add service line</button>
             <label style="display:flex;gap:8px;align-items:center;font-size:var(--fs-sm);font-weight:500">
-              <input type="checkbox" id="save-new-items" style="width:18px;min-height:18px" aria-label="Save new items to my Products and Services">
-              Save new items to my Products &amp; Services
+              <input type="checkbox" id="save-new-items" style="width:18px;min-height:18px" aria-label="Save new services to My Services">
+              Save new services to My Services
             </label>
           </div>
           <div class="s-grid-2" style="margin-top:18px">
@@ -277,26 +277,25 @@
       </section>
 
       <!-- ============================================ PRODUCTS -->
-      <section class="section" id="sec-products" aria-label="Products and Services">
+      <section class="section" id="sec-products" aria-label="My Services">
         <div class="section-head">
-          <div><h1>Products &amp; Services</h1>
-            <div class="sub">Save what you sell — then pick it from a dropdown while billing instead of typing it again.</div></div>
+          <div><h1>My Services</h1>
+            <div class="sub">Save the services you provide — then pick them from a dropdown while billing instead of typing again.</div></div>
         </div>
         <div class="s-card">
-          <h2>Add a product or service</h2>
+          <h2>Add a service</h2>
           <div class="form-grid">
-            <div class="field"><label for="p-name">Name *</label><input id="p-name" placeholder="e.g. Screen replacement — 15.6&quot; HD"></div>
-            <div class="field"><label for="p-kind">Type</label>
-              <select id="p-kind"><option value="service">Service / work</option><option value="goods">Goods / part</option></select></div>
-            <div class="field"><label for="p-rate">Usual rate (₹)</label><input id="p-rate" inputmode="decimal"></div>
+            <div class="field"><label for="p-name">Service name *</label><input id="p-name" placeholder="e.g. Haircut &amp; styling"></div>
+            
+            <div class="field"><label for="p-rate">Standard rate (₹)</label><input id="p-rate" inputmode="decimal"></div>
             <div class="field"><label for="p-note">Note (optional)</label><input id="p-note" placeholder="e.g. includes fitting"></div>
           </div>
-          <div class="form-actions"><button class="btn btn-primary" id="p-save">Save to my products</button></div>
+          <div class="form-actions"><button class="btn btn-primary" id="p-save">Save to My Services</button></div>
         </div>
         <div class="s-card">
-          <h2>Saved products &amp; services</h2>
+          <h2>Saved services</h2>
           <div class="table-scroll"><table class="s-table">
-            <thead><tr><th>Item / service</th><th>Type</th><th class="num">Usual rate</th><th class="num">Times billed</th><th class="actions-cell"></th></tr></thead>
+            <thead><tr><th>Service</th><th class="num">Standard rate</th><th class="num">Times billed</th><th class="actions-cell"></th></tr></thead>
             <tbody id="prod-body"></tbody>
           </table></div>
           <h2 style="margin-top:22px">Recommended for your business</h2>
@@ -314,13 +313,13 @@
             <button class="btn btn-ghost btn-sm" id="prod-add-all">＋ Add all recommended items</button>
           </div>
           <div class="table-scroll"><table class="s-table">
-            <thead><tr><th>Item / service</th><th>Type</th><th class="num">Suggested rate</th><th class="actions-cell"></th></tr></thead>
+            <thead><tr><th>Service</th><th class="num">Suggested rate</th><th class="actions-cell"></th></tr></thead>
             <tbody id="prod-recommended"></tbody>
           </table></div>
           <h2 style="margin-top:22px">Used in past bills — not saved yet</h2>
           <div class="card-sub">One tap to add these to your saved list.</div>
           <div class="table-scroll"><table class="s-table">
-            <thead><tr><th>Item / service</th><th class="num">Times used</th><th class="num">Average rate</th><th class="actions-cell"></th></tr></thead>
+            <thead><tr><th>Service</th><th class="num">Times used</th><th class="num">Average rate</th><th class="actions-cell"></th></tr></thead>
             <tbody id="prod-suggest"></tbody>
           </table></div>
         </div>
@@ -339,7 +338,7 @@
             <div class="field"><label for="e-category">Category</label>
               <select id="e-category">
                 <option value="operating">Operating expense</option>
-                <option value="cost_of_goods">Cost of goods</option>
+                <option value="cost_of_goods">Materials &amp; supplies</option>
                 <option value="platform_fees">Platform fees</option>
                 <option value="loan_interest">Loan interest</option>
                 <option value="loan_principal">Loan principal</option>
@@ -471,7 +470,7 @@
               <dl class="kv">
                 <dt><a href="#dashboard">Dashboard</a></dt><dd>Your sales at a glance — week, month, year.</dd>
                 <dt><a href="#create-bill">Create Bill</a></dt><dd>Record a payment and generate the bill. The main button of the app.</dd>
-                <dt><a href="#products">Products &amp; Services</a></dt><dd>Save your regular items once; pick them from a dropdown while billing.</dd>
+                <dt><a href="#products">My Services</a></dt><dd>Save your regular services once; pick them from a dropdown while billing.</dd>
                 <dt><a href="#transactions">Transactions</a></dt><dd>Every payment you have recorded.</dd>
                 <dt><a href="#documents">Documents</a></dt><dd>Download PDFs, share QR verification, version history, cancellations.</dd>
                 <dt><a href="#quotations">Quotations</a></dt><dd>Estimates before payment — no fee until money comes in.</dd>

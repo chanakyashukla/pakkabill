@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a PakkaBill document</title>
+<meta name="description" content="Check that a PakkaBill document is genuine — scan the QR code or enter the verification code from the bill.">
+<link rel="icon" href="/assets/logo.png">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  .vf-wrap { max-width: 620px; margin: 0 auto; padding: 46px 18px 80px; text-align: center; }
+  .vf-wrap h1 { font-size: 30px; letter-spacing: -.4px; margin-top: 18px; }
+  .vf-wrap .sub { color: var(--muted); font-size: 15.5px; margin: 10px 0 26px; line-height: 1.6; }
+  .vf-row { display: flex; gap: 10px; margin: 8px 0; }
+  .vf-row input { font-size: 16px; min-height: 50px; text-align: center; letter-spacing: .04em; }
+  .vf-row .btn { min-height: 50px; padding: 12px 26px; font-size: 15px; white-space: nowrap; }
+  .vf-card { text-align: left; margin-top: 22px; }
+  .vf-ok { border-top: 4px solid var(--green); }
+  .vf-no { border-top: 4px solid var(--red); }
+  .vf-genuine { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800;
+    padding: 10px 18px; border-radius: 10px; margin-bottom: 14px; }
+  .vf-genuine.ok { background: var(--green-soft); color: var(--green); }
+  .vf-genuine.no { background: var(--red-soft); color: var(--red); }
+  .vf-help { margin-top: 22px; text-align: left; }
+  .vf-foot { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="vf-wrap">
+  <a href="/"><img src="/assets/logo.png" alt="PakkaBill — Har Payment Ka Pakka Bill." style="width:180px"></a>
+  <h1>Verify a PakkaBill document</h1>
+  <p class="sub">Every PakkaBill document carries a QR code and a verification code.
+    Scan the QR with your phone camera — or enter the code below — to confirm the
+    document is genuine and see its details.</p>
+
+  <form id="vf-form">
+    <div class="vf-row">
+      <input id="vf-code" placeholder="Verification ID or document number (e.g. PB-2026-1042)" aria-label="Verification code" autocomplete="off">
+      <button class="btn btn-primary" type="submit">Verify</button>
+    </div>
+    <div class="hint muted" style="font-size:12.5px">
+      You can also paste the full verification link from the bill — the code is picked up automatically.
+    </div>
+  </form>
+
+  <div id="vf-result"></div>
+
+  <div class="s-card vf-help">
+    <h2 style="font-size:15px">Where do I find the code?</h2>
+    <ul class="muted" style="font-size:13px;line-height:1.9;padding-left:18px;margin:8px 0 0">
+      <li><b>Scan the QR code</b> printed at the bottom of the bill — your phone camera opens this page with the result.</li>
+      <li>Or read the <b>Verification ID</b> printed under “Document Verification” on the bill.</li>
+      <li>Or use the <b>document number</b> shown at the top of the bill (e.g. PB-2026-1042).</li>
+    </ul>
+    <p class="muted" style="font-size:12px;margin-top:12px">
+      Verification shows only public document facts — never personal details of the
+      customer or the service provider's private information.</p>
+  </div>
+
+  <div class="vf-foot">
+    <a href="/">← Back to PakkaBill</a> · <a href="/login.html">Log in</a> ·
+    PakkaBill — Har Payment Ka Pakka Bill.
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+const esc2 = esc;
+function pickCode(raw) {
+  const s = String(raw || '').trim();
+  const m = s.match(/\/verify\/([A-Za-z0-9]+)/) || s.match(/\b([a-f0-9]{32})\b/i) || s.match(/\b(PB-\d{4}-\d{4}|PQ-\d{4}-\d{4})\b/i);
+  return m ? m[1] : s;
+}
+function amountLabel(v) {
+  return '₹' + Number(v || 0).toLocaleString('en-IN');
+}
+async function runVerify() {
+  const out = document.getElementById('vf-result');
+  const code = pickCode(document.getElementById('vf-code').value);
+  if (!code) { out.innerHTML = ''; return; }
+  out.innerHTML = '<div class="s-card vf-card"><div class="loading-line" style="width:60%"></div><div class="muted" style="margin-top:10px">Checking…</div></div>';
+  try {
+    const d = await api('/api/verify/' + encodeURIComponent(code));
+    const services = (d.services || []).map((s) => `<li>${esc2(s)}</li>`).join('');
+    out.innerHTML = `
+      <div class="s-card vf-card ${d.genuine ? 'vf-ok' : 'vf-no'}">
+        <div class="vf-genuine ${d.genuine ? 'ok' : 'no'}">
+          ${d.genuine ? '✓ Genuine PakkaBill document' : '⚠ Record could not be fully confirmed'}
+        </div>
+        <dl class="kv">
+          <dt>Document number</dt><dd><b>${esc2(d.docNo)}</b></dd>
+          <dt>Service provider</dt><dd><b>${esc2(d.provider)}</b></dd>
+          <dt>Document date</dt><dd>${esc2(d.date)}</dd>
+          <dt>Services</dt><dd>${services ? '<ul style="margin:0;padding-left:18px">' + services + '</ul>' : '—'}</dd>
+          <dt>Amount</dt><dd><b>${amountLabel(d.amount)}</b> ${d.estimate ? '(estimate)' : ''}</dd>
+          <dt>Payment status</dt><dd>${esc2(d.paymentStatus)}</dd>
+          <dt>Document status</dt><dd><b>${esc2(d.docStatus)}</b>${d.supersededBy ? ' — corrected by ' + esc2(d.supersededBy) : ''} · version ${esc2(String(d.version))}</dd>
+        </dl>
+        ${d.genuine ? '' : '<p class="muted" style="margin-top:10px">If this document was issued to you, please contact the service provider.</p>'}
+      </div>`;
+  } catch (ex) {
+    out.innerHTML = `
+      <div class="s-card vf-card vf-no">
+        <div class="vf-genuine no">✕ Document not found</div>
+        <p class="muted">We could not find a document with that code. Check the code on the bill
+        (it starts with PB- or is a long verification ID) and try again.</p>
+      </div>`;
+  }
+}
+document.getElementById('vf-form').addEventListener('submit', (e) => { e.preventDefault(); runVerify(); });
+// auto-verify when opened as /verify.html?code=… (from a shared link)
+const q = new URLSearchParams(location.search).get('code');
+if (q) { document.getElementById('vf-code').value = q; runVerify(); }
+</script>
+</body>
+</html>
