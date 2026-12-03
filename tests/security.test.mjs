@@ -153,8 +153,8 @@ test('rbac: role definitions cover all six documented roles', () => {
     assert.ok(ROLES[r], 'role exists: ' + r);
   }
   assert.ok(can({ role: 'super_admin' }, 'anything'), 'super admin is unrestricted');
-  assert.equal(can({ role: 'auditor' }, 'seller.create'), false);
-  assert.equal(requirePerm({ role: 'auditor' }, 'seller.create'), 'Auditor (read-only) is not permitted to: seller.create');
+  assert.equal(can({ role: 'auditor' }, 'provider.create'), false);
+  assert.equal(requirePerm({ role: 'auditor' }, 'provider.create'), 'Auditor (read-only) is not permitted to: provider.create');
 });
 
 // ---------------------------------------------------------- audit trail
@@ -164,10 +164,10 @@ test('security: sensitive actions are audited with actor, target and result', as
   await req('/api/admin/seller-status', { method: 'POST', role: 'adm', body: { sellerId: 'S1', status: 'active', reason: '' } });
   const { audit } = await (await req('/api/admin/audit', { role: 'adm' })).json();
   const actions = audit.map((a) => a.action);
-  for (const want of ['seller.suspended', 'seller.approved', 'seller.create', 'login.ok', 'login.failed', 'staff.create']) {
+  for (const want of ['provider.suspended', 'provider.approved', 'provider.create', 'login.ok', 'login.failed', 'staff.create']) {
     assert.ok(actions.includes(want), 'audit contains ' + want);
   }
-  const entry = audit.find((a) => a.action === 'seller.suspended');
+  const entry = audit.find((a) => a.action === 'provider.suspended');
   assert.ok(entry.actor && entry.actor.id && entry.ts && entry.target, 'audit entries carry actor/target/time');
   const json = JSON.stringify(audit);
   assert.ok(!json.includes('pinHash') && !json.includes('9876') && !json.includes('1111'), 'no credential material in the audit trail');

@@ -24,7 +24,7 @@
 <div class="bill-sheet" id="sheet">
   <div class="bill-head">
     <div>
-      <!-- The seller's brand is the hero of the document -->
+      <!-- The provider's brand is the hero of the document -->
       <div class="bill-brand" id="b-brand">…</div>
       <div class="bill-enterprise" id="b-enterprise"></div>
       <div class="bill-seller-meta" id="b-meta"></div>
@@ -66,7 +66,7 @@ function backToWork() {
   // this page often opens in a new tab from the dashboard — where there is no
   // history to go back to, return to the documents list instead
   if (history.length > 1 && document.referrer && document.referrer.startsWith(location.origin)) history.back();
-  else location.href = '/seller.html#documents';
+  else location.href = '/provider.html#documents';
 }
 const TYPE_LABEL = {
   bill: 'SERVICE BILL', invoice: 'SERVICE BILL', receipt: 'PAYMENT RECEIPT',

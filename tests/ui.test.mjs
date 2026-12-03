@@ -9,7 +9,7 @@ import { decodePng } from '../lib/png.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
-const html = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+const html = fs.readFileSync(path.join(ROOT, 'public', 'provider.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'app.css'), 'utf8');
 const appJs = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
 const uiJs = fs.readFileSync(path.join(ROOT, 'public', 'js', 'ui.js'), 'utf8');
@@ -368,7 +368,7 @@ test('i18n: all major Indian languages offered with complete key coverage', asyn
 });
 
 test('i18n: dashboard is wired — selector, persistence, labels', async () => {
-  const seller = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  const seller = fs.readFileSync(path.join(ROOT, 'public', 'provider.html'), 'utf8');
   assert.ok(seller.includes('i18n.js'), 'i18n engine loaded');
   assert.ok(seller.includes('lang-slot'), 'language selector slot in the topbar');
   assert.ok((seller.match(/data-i18n/g) || []).length >= 50, 'labels wired for translation');
@@ -415,7 +415,7 @@ test('customer profile: weekly/monthly/yearly totals, records and downloadable b
 });
 
 test('customer profile: UI exposes clickable customer names and the profile view', () => {
-  const seller = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  const seller = fs.readFileSync(path.join(ROOT, 'public', 'provider.html'), 'utf8');
   assert.ok(seller.includes('id="sec-customer"'), 'profile section exists');
   assert.ok(seller.includes('cp-monthly') && seller.includes('cp-tx'), 'monthly + bill tables');
   const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
@@ -426,7 +426,7 @@ test('customer profile: UI exposes clickable customer names and the profile view
 
 // ---------------------------------------------------------- v0.7.3 product polish
 test('create bill: exactly three payment modes — quotation lives in its own section', () => {
-  const seller = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  const seller = fs.readFileSync(path.join(ROOT, 'public', 'provider.html'), 'utf8');
   const select = seller.split('<select id="doc-type">')[1].split('</select>')[0];
   const options = [...select.matchAll(/value="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(options, ['full_payment', 'part_payment', 'advance_payment'], 'simple: full / part / advance');
@@ -539,7 +539,7 @@ test('services: save, edit and delete — full CRUD on the catalogue', async () 
 });
 
 test('services: UI supports save, edit and delete', () => {
-  const seller = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  const seller = fs.readFileSync(path.join(ROOT, 'public', 'provider.html'), 'utf8');
   assert.ok(seller.includes('id="p-id"') && seller.includes('p-form-title'), 'edit mode present');
   assert.ok(seller.includes('id="p-cancel"'), 'cancel edit available');
   const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
@@ -826,7 +826,7 @@ test('logo formats: decoder handles grayscale, palette, gray-alpha and16-bit PNG
 });
 
 test('logo formats: UI offers every image and documents the auto-conversion', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'provider.html'), 'utf8');
   assert.ok(html.includes('accept="image/*"'), 'file input accepts any image');
   assert.ok(html.includes('Almost any image works'), 'copy promises broad formats');
   assert.ok(html.includes('5 MB'), 'size promise matches the server');
@@ -845,4 +845,33 @@ test('deploy: Render blueprint targets the custom domain; logo normalised in-bro
   const app = fs.readFileSync(path.join(ROOT, 'public', 'js', 'seller-app.js'), 'utf8');
   assert.ok(app.includes("toDataURL('image/png')"), 'logo normalised to PNG in the browser');
   assert.ok(app.includes('toPngDataUrl'), 'normalisation helper present');
+});
+
+// ---------------------------------------------------------- terminology sweep
+test('terminology: no human-readable "seller" copy remains in the application', () => {
+  // Curated banned phrases — copy-level only. Code identifiers (sellerId,
+  // role:'seller', db.sellers, JSON keys) are data contracts, not language,
+  // and are deliberately NOT banned here.
+  const banned = [
+    'contact the seller', 'Seller not found', 'Seller created', 'A seller with',
+    'to the seller ', 'Seller Operations', 'seller.html',
+    'the seller’s', "the seller's", '>Seller<', '>Sellers<',
+    'seller must replace', 'Deliver these credentials to the seller',
+    'Deliver this one-time PIN to the seller',
+  ];
+  // app source = everything the user can see (server templates + public assets)
+  const files = [
+    'server.mjs',
+    ...fs.readdirSync(path.join(ROOT, 'lib')).filter(f => f.endsWith('.mjs')).map(f => 'lib/' + f),
+    ...fs.readdirSync(path.join(ROOT, 'public')).filter(f => /\.(html|css)$/.test(f)).map(f => 'public/' + f),
+    ...fs.readdirSync(path.join(ROOT, 'public', 'js')).filter(f => f.endsWith('.js')).map(f => 'public/js/' + f),
+  ];
+  const violations = [];
+  for (const rel of files) {
+    const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    for (const phrase of banned) {
+      if (text.includes(phrase)) violations.push(`${rel}: "${phrase}"`);
+    }
+  }
+  assert.deepEqual(violations, [], 'seller terminology must be fully revoked:\n' + violations.join('\n'));
 });

@@ -180,7 +180,7 @@ db.resetRequests = db.resetRequests || [];
       db.audit.push({
         id: 'AU-migrate-uid-' + Date.now().toString(36) + renamed, ts: new Date().toISOString(),
         actor: { type: 'system', id: '-', name: 'migration' },
-        action: 'seller.userid_reprefixed', target: old + ' -> ' + next, result: 'ok',
+        action: 'provider.userid_reprefixed', target: old + ' -> ' + next, result: 'ok',
         detail: 'service-provider User IDs carry the PB prefix (no selling terminology)',
       });
       changed = true;
@@ -205,7 +205,7 @@ db.resetRequests = db.resetRequests || [];
           db.audit.push({
             id: 'AU-migrate-logo-' + Date.now().toString(36), ts: new Date().toISOString(),
             actor: { type: 'system', id: '-', name: 'migration' },
-            action: 'seller.logo_normalised', target: lf + ' -> ' + s3.logoFile, result: 'ok',
+            action: 'provider.logo_normalised', target: lf + ' -> ' + s3.logoFile, result: 'ok',
             detail: 'stored as PNG so the PDF engine can embed it',
           });
         }
@@ -256,7 +256,7 @@ function audit(actor, action, target, result = 'ok', detail = '') {
   db.audit.push({
     id: 'AU' + (db.audit.length + 1) + '-' + Date.now().toString(36),
     ts: new Date().toISOString(),
-    actor: actor ? { type: actor.role === 'admin' ? 'admin' : 'seller', id: actor.admin?.id || actor.seller?.id || actor.id, name: actor.admin?.name || actor.seller?.brandName || actor.name } : { type: 'system', id: '-', name: 'system' },
+    actor: actor ? { type: actor.role === 'admin' ? 'admin' : 'provider', id: actor.admin?.id || actor.seller?.id || actor.id, name: actor.admin?.name || actor.seller?.brandName || actor.name } : { type: 'system', id: '-', name: 'system' },
     action, target: String(target || ''), result, detail: String(detail || '').slice(0, 300),
   });
   if (db.audit.length > 5000) db.audit = db.audit.slice(-4000);
@@ -561,7 +561,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, revokedSessions: revoked });
     }
 
-    // seller response to an outstanding document request
+    // provider response to an outstanding document request
     if (route === '/api/kyc/upload' && req.method === 'POST') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'seller') return json(res, 403, { error: 'Service providers only' });
@@ -786,14 +786,14 @@ const server = http.createServer(async (req, res) => {
         fs.writeFileSync(path.join(UPLOADS_DIR, file), png);
         who.seller.logoFile = file;
         saveDb();
-        audit(who, 'seller.logo_uploaded', who.seller.userId, 'ok',
+        audit(who, 'provider.logo_uploaded', who.seller.userId, 'ok',
           file + (kind === 'png' ? '' : ' (normalised from ' + kind + ')'));
         return json(res, 200, { ok: true, normalised: kind === 'png' ? null : kind });
       }
       if (req.method === 'DELETE') {
         who.seller.logoFile = '';
         saveDb();
-        audit(who, 'seller.logo_removed', who.seller.userId, 'ok', '');
+        audit(who, 'provider.logo_removed', who.seller.userId, 'ok', '');
         return json(res, 200, { ok: true });
       }
       // GET: the provider's (or admin's) own logo preview
@@ -854,7 +854,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // ------------------------------------------------ seller onboarding (v0.3.1)
+    // ------------------------------------------------ provider onboarding (v0.3.1)
     if (route === '/api/signup' && req.method === 'POST') {
       const b = await readBody(req);
       const userId = String(b.userId || '').trim().toUpperCase();
@@ -880,7 +880,7 @@ const server = http.createServer(async (req, res) => {
       if (dupUser) return json(res, 409, { error: 'That User ID is already taken' });
       if (dupPan || dupPhone) {
         return json(res, 409, {
-          error: 'A seller with these details already exists' + (dupPan || dupPhone ? ' (matching ' + (dupPan ? 'PAN' : 'phone') + ')' : '') +
+          error: 'A provider with these details already exists' + (dupPan || dupPhone ? ' (matching ' + (dupPan ? 'PAN' : 'phone') + ')' : '') +
             ' — please contact support instead of creating a duplicate account.',
         });
       }
@@ -920,7 +920,7 @@ const server = http.createServer(async (req, res) => {
         seller.kyc.aadhaarDocFile = saveUpload(b.documentAadhaarDataUrl, 'aadhaar');
       } catch (e) { return json(res, 400, { error: e.message }); }
       db.sellers.push(seller); saveDb();
-      audit({ role: 'seller', seller }, 'seller.signup', userId, 'ok', 'self-registration submitted for review');
+      audit({ role: 'seller', seller }, 'provider.signup', userId, 'ok', 'self-registration submitted for review');
       return json(res, 200, {
         ok: true, userId, status: 'pending',
         message: 'Application submitted — waiting for approval. You can log in now with your User ID and PIN; bill generation unlocks once our team approves your verification.',
@@ -943,13 +943,13 @@ const server = http.createServer(async (req, res) => {
     if (route === '/api/admin/sellers' && req.method === 'POST') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
-      const denied = requirePerm(who.admin, 'seller.create');
-      if (denied) { audit(who, 'seller.create', '-', 'denied', denied); return json(res, 403, { error: denied }); }
+      const denied = requirePerm(who.admin, 'provider.create');
+      if (denied) { audit(who, 'provider.create', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
       const pan = String(b.pan || '').trim().toUpperCase();
       if (!b.brandName || !b.ownerName || !pan || !b.phone) return json(res, 400, { error: 'Business name, owner name, PAN and phone are required' });
-      if (db.sellers.find((s) => String(s.pan || '').toUpperCase() === pan)) { audit(who, 'seller.create', pan, 'rejected', 'duplicate PAN'); return json(res, 409, { error: 'A seller with this PAN already exists' }); }
-      if (db.sellers.find((s) => String(s.phone || '').replace(/\D/g, '') === String(b.phone).replace(/\D/g, ''))) { audit(who, 'seller.create', b.phone, 'rejected', 'duplicate phone'); return json(res, 409, { error: 'A seller with this phone already exists' }); }
+      if (db.sellers.find((s) => String(s.pan || '').toUpperCase() === pan)) { audit(who, 'provider.create', pan, 'rejected', 'duplicate PAN'); return json(res, 409, { error: 'A provider with this PAN already exists' }); }
+      if (db.sellers.find((s) => String(s.phone || '').replace(/\D/g, '') === String(b.phone).replace(/\D/g, ''))) { audit(who, 'provider.create', b.phone, 'rejected', 'duplicate phone'); return json(res, 409, { error: 'A provider with this phone already exists' }); }
       db.seq += 1;
       const id = 'S' + db.seq;
       const userId = 'PB' + String(100 + db.seq).slice(-3);
@@ -974,13 +974,13 @@ const server = http.createServer(async (req, res) => {
         joinedAt: new Date().toISOString().slice(0, 10),
       };
       db.sellers.push(seller); saveDb();
-      audit(who, 'seller.create', userId, 'ok', `one-time credential issued for ${seller.brandName}`);
+      audit(who, 'provider.create', userId, 'ok', `one-time credential issued for ${seller.brandName}`);
       // The one-time credential is returned ONCE for delivery through the
       // registered contact channel. It is stored only as a salted hash and
-      // expires in 72 hours; the seller must replace it at first login.
+      // expires in 72 hours; the provider must replace it at first login.
       return json(res, 200, {
         ok: true, id, userId, tempPin, expiresInHours: 72,
-        message: 'Seller created in "pending" state. Deliver these credentials to the seller once — the PIN expires in 72 hours and must be changed at first login.',
+        message: 'Provider created in "pending" state. Deliver these credentials to the provider once — the PIN expires in 72 hours and must be changed at first login.',
       });
     }
 
@@ -1116,7 +1116,7 @@ const server = http.createServer(async (req, res) => {
     if (route === '/api/admin/overview') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
-      const denied = requirePerm(who.admin, 'seller.view');
+      const denied = requirePerm(who.admin, 'provider.view');
       if (denied) return json(res, 403, { error: denied });
       const sellers = db.sellers.map((s) => {
         const pays = db.payments.filter((p) => p.sellerId === s.id);
@@ -1138,28 +1138,28 @@ const server = http.createServer(async (req, res) => {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
       const denied = requirePerm(who.admin, 'kyc.review');
-      if (denied) { audit(who, 'seller.verify', '-', 'denied', denied); return json(res, 403, { error: denied }); }
+      if (denied) { audit(who, 'provider.verify', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
       const s = db.sellers.find((x) => x.id === b.sellerId);
-      if (!s) return json(res, 404, { error: 'Seller not found' });
+      if (!s) return json(res, 404, { error: 'Provider not found' });
       if (!['approved', 'rejected'].includes(b.status)) return json(res, 400, { error: 'Bad status' });
       s.status = b.status;
       if (b.reason) s.statusReason = String(b.reason).slice(0, 300);
       s.reviewedAt = new Date().toISOString();
       saveDb();
-      audit(who, 'seller.' + b.status, s.userId, 'ok', b.reason || '');
+      audit(who, 'provider.' + b.status, s.userId, 'ok', b.reason || '');
       return json(res, 200, { ok: true, sellerId: s.id, status: s.status });
     }
 
-    // ------------------------------------------------ seller lifecycle (release audit)
+    // ------------------------------------------------ provider lifecycle (release audit)
     if (route === '/api/admin/seller-status' && req.method === 'POST') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
-      const denied = requirePerm(who.admin, 'seller.status');
-      if (denied) { audit(who, 'seller.status', '-', 'denied', denied); return json(res, 403, { error: denied }); }
+      const denied = requirePerm(who.admin, 'provider.status');
+      if (denied) { audit(who, 'provider.status', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
       const s = db.sellers.find((x) => x.id === b.sellerId);
-      if (!s) return json(res, 404, { error: 'Seller not found' });
+      if (!s) return json(res, 404, { error: 'Provider not found' });
       const allowed = ['approved', 'rejected', 'suspended', 'archived', 'active'];
       if (!allowed.includes(b.status)) return json(res, 400, { error: 'Bad status' });
       if ((b.status === 'suspended' || b.status === 'archived') && !String(b.reason || '').trim()) {
@@ -1174,7 +1174,7 @@ const server = http.createServer(async (req, res) => {
         s.sessionsRevoked = revokeAllSessions(db, 'seller', s.id);
       }
       saveDb();
-      audit(who, 'seller.' + s.status, s.userId, 'ok', b.reason || '');
+      audit(who, 'provider.' + s.status, s.userId, 'ok', b.reason || '');
       return json(res, 200, { ok: true, sellerId: s.id, status: s.status, historyPreserved: true });
     }
 
@@ -1182,8 +1182,8 @@ const server = http.createServer(async (req, res) => {
     if (route === '/api/admin/seller-delete' && req.method === 'POST') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
-      const denied = requirePerm(who.admin, 'seller.update');
-      if (denied) { audit(who, 'seller.delete', '-', 'denied', denied); return json(res, 403, { error: denied }); }
+      const denied = requirePerm(who.admin, 'provider.update');
+      if (denied) { audit(who, 'provider.delete', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
       const s1 = db.sellers.find((x) => x.id === b.sellerId);
       if (!s1) return json(res, 404, { error: 'Provider not found' });
@@ -1202,7 +1202,7 @@ const server = http.createServer(async (req, res) => {
       db.resetRequests = (db.resetRequests || []).filter((r) => r.sellerId !== s1.id);
       const revoked = revokeAllSessions(db, 'seller', s1.id);
       saveDb();
-      audit(who, 'seller.deleted', s1.userId, 'ok', `mistaken profile removed; ${revoked} session(s) revoked; reason: ${String(b.reason).slice(0, 120)}`);
+      audit(who, 'provider.deleted', s1.userId, 'ok', `mistaken profile removed; ${revoked} session(s) revoked; reason: ${String(b.reason).slice(0, 120)}`);
       return json(res, 200, { ok: true, deleted: s1.userId, revokedSessions: revoked });
     }
 
@@ -1213,7 +1213,7 @@ const server = http.createServer(async (req, res) => {
       if (denied) { audit(who, 'kyc.request_docs', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
       const s = db.sellers.find((x) => x.id === b.sellerId);
-      if (!s) return json(res, 404, { error: 'Seller not found' });
+      if (!s) return json(res, 404, { error: 'Provider not found' });
       s.kyc = s.kyc || {};
       s.kyc.requestedDocs = {
         note: String(b.note || 'Additional verification document required').slice(0, 300),
@@ -1228,7 +1228,7 @@ const server = http.createServer(async (req, res) => {
     if (route === '/api/admin/provider') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
-      const denied = requirePerm(who.admin, 'seller.view');
+      const denied = requirePerm(who.admin, 'provider.view');
       if (denied) return json(res, 403, { error: denied });
       const s1 = db.sellers.find((x) => x.id === url.searchParams.get('id'));
       if (!s1) return json(res, 404, { error: 'Provider not found' });
@@ -1270,7 +1270,7 @@ const server = http.createServer(async (req, res) => {
     if (route === '/api/admin/provider-profile' && req.method === 'POST') {
       if (!who) return json(res, 401, { error: 'Session expired — please log in again' });
       if (who.role !== 'admin') return json(res, 403, { error: 'Administrators only' });
-      const denied = requirePerm(who.admin, 'seller.update');
+      const denied = requirePerm(who.admin, 'provider.update');
       if (denied) { audit(who, 'provider.profile_edit', '-', 'denied', denied); return json(res, 403, { error: denied }); }
       const b = await readBody(req);
       const s1 = db.sellers.find((x) => x.id === b.sellerId);
@@ -1354,7 +1354,7 @@ const server = http.createServer(async (req, res) => {
       const req1 = (db.resetRequests || []).find((r) => r.id === b.id);
       if (!req1) return json(res, 404, { error: 'Request not found' });
       const s = db.sellers.find((x) => x.id === req1.sellerId);
-      if (!s) return json(res, 404, { error: 'Seller not found' });
+      if (!s) return json(res, 404, { error: 'Provider not found' });
       if (!b.approve) {
         req1.status = 'rejected'; req1.reviewedAt = new Date().toISOString(); req1.reviewedBy = who.admin.id;
         saveDb();
@@ -1379,7 +1379,7 @@ const server = http.createServer(async (req, res) => {
       audit(who, 'credential.reset_issued', s.userId, 'ok', `new one-time credential issued; ${revoked} session(s) revoked`);
       return json(res, 200, {
         ok: true, tempPin, expiresInHours: 72, revokedSessions: revoked,
-        message: 'Deliver this one-time PIN to the seller through their verified contact. It expires in 72 hours and must be replaced at first login.',
+        message: 'Deliver this one-time PIN to the service provider through their verified contact. It expires in 72 hours and must be replaced at first login.',
       });
     }
 
@@ -1494,7 +1494,7 @@ const server = http.createServer(async (req, res) => {
     saveDb();
     res.writeHead(302, {
       'Set-Cookie': `pb_sid=${sid}; Path=/; HttpOnly; SameSite=Lax`,
-      Location: (seller ? '/seller.html' : '/admin.html') + (url.searchParams.get('next') ? '#' + String(url.searchParams.get('next')).replace(/[^a-z-]/g, '') : ''),
+      Location: (seller ? '/provider.html' : '/admin.html') + (url.searchParams.get('next') ? '#' + String(url.searchParams.get('next')).replace(/[^a-z-]/g, '') : ''),
     });
     return res.end();
   }
@@ -1554,11 +1554,11 @@ never shows PAN, customer details, phone numbers or internal identifiers.<br>Pak
       ? '₹' + Number(rec.total).toLocaleString('en-IN') + ' (estimate)'
       : '₹' + Number(rec.advanceReceived ?? rec.total).toLocaleString('en-IN');
     return page(`
-<div class="badge ${intact ? 'ok' : 'no'}">${intact ? '✓ Genuine PakkaBill document — record intact' : '⚠ Record mismatch — contact the seller'}</div>
+<div class="badge ${intact ? 'ok' : 'no'}">${intact ? '✓ Genuine PakkaBill document — record intact' : '⚠ Record mismatch — contact the service provider'}</div>
 <div class="badge ${statusBadge}" style="margin-top:8px">Document status: ${esc(docStatus.toUpperCase())}${rec.supersededBy ? ' — superseded by ' + esc(rec.supersededBy) : ''}</div>
 <table style="margin-top:18px;text-align:left">
 <tr><td class="muted">Document number</td><td><b>${esc(rec.docNo)}</b></td></tr>
-<tr><td class="muted">Seller</td><td><b>${esc(seller ? seller.brandName : '—')}</b></td></tr>
+<tr><td class="muted">Service provider</td><td><b>${esc(seller ? seller.brandName : '—')}</b></td></tr>
 <tr><td class="muted">Date</td><td>${esc(String(rec.createdAt || rec.paidAt || '').slice(0, 10))}</td></tr>
 <tr><td class="muted">Amount</td><td>${esc(amount)}</td></tr>
 <tr><td class="muted">Payment status</td><td><b>${esc(paymentStatusText2(rec))}</b></td></tr>

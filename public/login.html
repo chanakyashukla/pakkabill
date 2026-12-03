@@ -40,7 +40,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
       userId: document.getElementById('user-id').value.trim(),
       pin: document.getElementById('pin').value.trim(),
     });
-    location.href = r.role === 'admin' ? '/admin.html' : '/seller.html';
+    location.href = r.role === 'admin' ? '/admin.html' : '/provider.html';
   } catch (ex) {
     err.textContent = ex.message; err.style.display = 'inline-block';
   }

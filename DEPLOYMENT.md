@@ -21,7 +21,7 @@ Browser ──► Cloudflare DNS (CNAME pakkabill → Render target)
                  ▼
            Render (node server.mjs — one web service)
               ├── /                  → landing page (welcome)
-              ├── /seller.html …     → dashboards (session cookie)
+              ├── /provider.html …     → dashboards (session cookie)
               ├── /api/*             → JSON API; /api/health = health check
               ├── /verify/* , /shared/*.pdf → public QR scan targets
               └── data/              → db.json + documents/ + uploads/
@@ -53,7 +53,7 @@ pakkabill/
 │   └── config.mjs          # PUBLIC_APP_URL validation (boot-time fail-fast)
 ├── public/                 # static frontend (no build): html + js + css
 │   ├── index.html          # welcome/landing page
-│   ├── seller.html         # provider dashboard (SPA sections)
+│   ├── provider.html         # provider dashboard (SPA sections)
 │   ├── admin.html          # admin console
 │   ├── verify.html / bill.html / login.html / signup.html …
 │   └── js/ (seller-app.js, api.js, i18n.js, ui.js, tour.js)

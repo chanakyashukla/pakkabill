@@ -6,7 +6,7 @@
 <pre id="out" style="white-space:pre-wrap">MEASURING…</pre>
 <script>
 // Responsive measurement harness (development tool).
-// Renders /seller.html in an iframe at an exact CSS width and reports layout
+// Renders /provider.html in an iframe at an exact CSS width and reports layout
 // metrics for automated verification. Usage: /dev/measure.html?w=390
 const W = Number(new URLSearchParams(location.search).get('w')) || 1366;
 const H = Number(new URLSearchParams(location.search).get('h')) || 800;
@@ -15,7 +15,7 @@ async function boot() {
   await fetch('/demo/session?user=SELL001', { credentials: 'same-origin' }); // dev-only session
   const f = document.createElement('iframe');
   f.style.cssText = `width:${W}px;height:${H}px;border:0`;
-  f.src = '/seller.html';
+  f.src = '/provider.html';
   document.getElementById('host').appendChild(f);
   f.addEventListener('load', () => setTimeout(() => measure(f), 1200));
 }

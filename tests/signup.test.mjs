@@ -229,7 +229,7 @@ test('guided tour and self-explanatory support exist', () => {
   const tour = fs.readFileSync(path.join(ROOT, 'public', 'js', 'tour.js'), 'utf8');
   assert.ok(tour.includes('maybeAutoStart'), 'tour shown on first login');
   assert.ok(tour.includes('Support'), 'tour explains Support');
-  const sellerHtml = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  const sellerHtml = fs.readFileSync(path.join(ROOT, 'public', 'provider.html'), 'utf8');
   assert.ok(sellerHtml.includes('tour.js') && sellerHtml.includes('tour-start'), 'tour wired with replay button');
   assert.ok(sellerHtml.includes('How PakkaBill works'), 'Support explains what is where');
   assert.ok(sellerHtml.includes('bill-notice'), 'billing lock notice for pending sellers');
@@ -239,7 +239,7 @@ test('signup page and catalog UI exist', () => {
   const signup = fs.readFileSync(path.join(ROOT, 'public', 'signup.html'), 'utf8');
   assert.ok(signup.includes('waiting for approval'), 'signup shows the pending state');
   assert.ok(/consent/i.test(signup) && signup.includes('f-consent'), 'consent collected');
-  const sellerHtml = fs.readFileSync(path.join(ROOT, 'public', 'seller.html'), 'utf8');
+  const sellerHtml = fs.readFileSync(path.join(ROOT, 'public', 'provider.html'), 'utf8');
   assert.ok(sellerHtml.includes('catalog-list'), 'bill form has the saved-items dropdown');
   assert.ok(sellerHtml.includes('save-new-items'), 'option to save new items while billing');
   const adminHtml = fs.readFileSync(path.join(ROOT, 'public', 'admin.html'), 'utf8');

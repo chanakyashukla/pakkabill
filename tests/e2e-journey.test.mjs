@@ -130,7 +130,7 @@ test('e2e journey: admin → seller activation → paid bill → verification �
   assert.ok(row.docCount >= 1, 'admin sees the seller’s documents');
   const { audit } = await (await req('/api/admin/audit', { role: 'adm' })).json();
   const acts = audit.map((a) => a.action);
-  for (const want of ['seller.create', 'login.ok', 'credential.pin_changed', 'kyc.request_docs', 'kyc.docs_resubmitted', 'seller.approved']) {
+  for (const want of ['provider.create', 'login.ok', 'credential.pin_changed', 'kyc.request_docs', 'kyc.docs_resubmitted', 'provider.approved']) {
     assert.ok(acts.includes(want), 'audit shows ' + want);
   }
 
@@ -179,5 +179,5 @@ test('e2e journey: admin → seller activation → paid bill → verification �
   assert.equal(arch.status, 200);
   assert.equal((await arch.json()).historyPreserved, true);
   const { audit: audit2 } = await (await req('/api/admin/audit', { role: 'adm' })).json();
-  assert.ok(audit2.map((a) => a.action).includes('seller.archived'));
+  assert.ok(audit2.map((a) => a.action).includes('provider.archived'));
 });

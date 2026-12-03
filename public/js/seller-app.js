@@ -1,4 +1,4 @@
-/* PakkaBill v0.3 — seller application controller (SPA sections + business logic).
+/* PakkaBill v0.3 — service provider application controller (SPA sections + business logic).
    Talks to the existing API only: /api/me, /api/bootstrap, /api/payments,
    /api/quotations, /api/expenses, /api/support, /api/document*, /verify/*.
    Financial rules are unchanged: paid-only documents, fee on amount received
